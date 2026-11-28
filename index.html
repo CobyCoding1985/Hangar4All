@@ -422,18 +422,42 @@ kbd{font:600 11px var(--f-mono);background:var(--bg);border:1px solid var(--line
 .stage{flex:1;position:relative;min-width:0;background:#000;overflow:hidden}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #osd{pointer-events:none}
-.intro{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,12,18,.72);backdrop-filter:blur(3px);z-index:3;padding:16px}
-.intro .card{max-width:620px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.intro{position:absolute;inset:0;display:flex;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:rgba(10,12,18,.72);backdrop-filter:blur(3px);z-index:3;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.intro .card{max-width:620px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.start-bar{position:sticky;bottom:-16px;margin:0 -24px -22px;padding:12px 24px 18px;background:linear-gradient(transparent,var(--panel) 30%);border-radius:0 0 12px 12px}
+.start-bar .btn{width:100%;padding:12px;font-size:15px}
+.touch-note{display:none;font-size:13px;margin:12px 0}
+.touch-note h4{margin:0 0 4px;font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--osd)}
+.touch-note ul{margin:0;padding-left:16px}
 .intro h2{font:400 22px/1.25 var(--f-brand);margin:0 0 6px;letter-spacing:.02em;text-wrap:balance}
 .intro p{margin:0 0 12px;color:var(--muted)}
 .ctl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;font-size:13px;margin:12px 0 18px}
 .ctl-grid h4{margin:0 0 4px;font:600 12px var(--f-display);letter-spacing:.06em;text-transform:uppercase;color:var(--osd)}
 .ctl-grid ul{margin:0;padding-left:16px;color:var(--fg)}
 .toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:6px 14px;border-radius:20px;font:12px var(--f-mono);z-index:4;pointer-events:none;transition:opacity .3s}
-.touch{position:absolute;bottom:18px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.05);z-index:2;touch-action:none}
+.touch{position:absolute;bottom:max(14px,env(safe-area-inset-bottom,0px));width:clamp(112px,36vh,176px);aspect-ratio:1;max-width:40vw;border-radius:50%;border:2px solid rgba(255,255,255,.3);background:rgba(28,27,28,.18);z-index:2;touch-action:none;-webkit-user-select:none;user-select:none}
+.touch::before,.touch::after{content:"";position:absolute;background:rgba(255,255,255,.18)}
+.touch::before{left:50%;top:10%;bottom:10%;width:1px}.touch::after{top:50%;left:10%;right:10%;height:1px}
 .touch.l{left:max(18px,env(safe-area-inset-left,0px))}.touch.r{right:max(18px,env(safe-area-inset-right,0px))}
-.touch i{position:absolute;width:46px;height:46px;border-radius:50%;background:rgba(242,97,17,.6);left:42px;top:42px}
-.touch-arm{position:absolute;bottom:160px;right:max(18px,env(safe-area-inset-right,0px));z-index:2}
+.touch i{position:absolute;width:46px;height:46px;border-radius:50%;background:rgba(242,97,17,.75);border:2px solid #fff;left:calc(50% - 23px);top:calc(50% - 23px);pointer-events:none}
+.hud{position:absolute;inset:0 0 auto 0;display:flex;justify-content:space-between;gap:8px;padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));z-index:4;pointer-events:none}
+.hud>div{display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap}
+.hbtn{background:rgba(28,27,28,.72);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:8px 12px;font:600 12px var(--f-display);letter-spacing:.05em;text-transform:uppercase;touch-action:manipulation;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.hbtn.arm{background:var(--osd);color:var(--ink);border-color:var(--osd);min-width:96px}
+.hbtn.arm.on{background:#d21f2a;color:#fff;border-color:#fff}
+.rotate{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(10,12,18,.88);padding:16px}
+.rot-card{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#fff}
+.rot-card svg{width:64px;height:64px}.rot-card b{font:400 18px var(--f-brand)}.rot-card span{color:var(--muted);font-size:13px}
+.side-close{display:none}
+/* modo inmersivo: solo la vista de vuelo */
+html.immersive,html.immersive body{overflow:hidden;overscroll-behavior:none}
+html.immersive header.top{display:none}
+html.immersive body::before{display:none}
+html.immersive #view-vuelo{position:fixed;inset:0;z-index:50;background:#000;flex-direction:row;min-height:0}
+html.immersive #view-vuelo .stage{min-height:0;height:100%;touch-action:none}
+html.immersive #view-vuelo .side{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);z-index:60;transform:translateX(105%);transition:transform .2s;border-left:1px solid var(--line);padding-top:max(14px,env(safe-area-inset-top,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:max(30px,env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+html.immersive.drawer #view-vuelo .side{transform:none;box-shadow:-12px 0 30px rgba(0,0,0,.55)}
+html.immersive .side-close{display:inline-flex;position:sticky;top:0;z-index:2}
 
 /* workshop */
 .shop{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -541,6 +565,20 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
   .motor-cards{grid-template-columns:1fr 1fr}
   .pad-chip{margin-left:0}
 }
+@media (pointer:coarse){
+  .touch-note{display:block}
+  .ctl-grid .kbd-col,.rc-note{display:none}
+  .ctl-grid{grid-template-columns:1fr}
+  button,.btn,a{touch-action:manipulation}
+}
+@media (max-height:520px){
+  .intro{padding-block:10px}
+  .intro .card{padding:14px 18px}
+  .intro h2{font-size:17px}
+  .intro p,.touch-note,.ctl-grid{font-size:12.5px}
+  .ctl-grid{margin:8px 0 10px}
+  .start-bar{bottom:-10px;margin:0 -18px -14px;padding:10px 18px 12px}
+}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
@@ -572,27 +610,36 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
       <div class="card">
         <h2>Hangar4All · entrenamiento whoop</h2>
         <p>Whoop 1S de 28 g con caída de voltaje real. Practica en el gimnasio y después en la pista Whoop Class del Tec Drone Championship SLW, con carrera de 3 vueltas desde la base de madera. Arma con el acelerador abajo, como en Betaflight.</p>
+        <div class="touch-note"><h4>En el celular</h4><ul>
+          <li>Pulgar izquierdo: acelerador ↕ (se queda donde lo dejas) · yaw ↔</li>
+          <li>Pulgar derecho: pitch ↕ · roll ↔</li>
+          <li>Gira el teléfono en horizontal. <b>Ajustes</b> abre el panel y <b>Salir</b> regresa al menú.</li></ul></div>
         <div class="ctl-grid">
-          <div><h4>Mando PS / Xbox (Modo 2)</h4><ul>
+          <div class="pad-col"><h4>Mando PS / Xbox (Modo 2)</h4><ul>
             <li>Stick izq.: acelerador ↕ · yaw ↔</li>
             <li>Stick der.: pitch ↕ · roll ↔</li>
             <li><kbd>A / ✕</kbd> armar · <kbd>B / ○</kbd> reiniciar</li>
             <li><kbd>Y / △</kbd> cambiar vista · <kbd>LB/RB</kbd> modo</li></ul></div>
-          <div><h4>Teclado</h4><ul>
+          <div class="kbd-col"><h4>Teclado</h4><ul>
             <li><kbd>W</kbd><kbd>S</kbd> acelerador · <kbd>A</kbd><kbd>D</kbd> yaw</li>
             <li><kbd>↑</kbd><kbd>↓</kbd> pitch · <kbd>←</kbd><kbd>→</kbd> roll</li>
             <li><kbd>Enter</kbd> armar · <kbd>R</kbd> reiniciar · <kbd>V</kbd> vista</li>
             <li><kbd>M</kbd> modo de vuelo · <kbd>T</kbd> modo tortuga</li></ul></div>
         </div>
-        <p>Radio RC por USB (Radiomaster, Jumper, FrSky): asígnala en <a href="#controles" style="color:var(--data)">Controles</a>.</p>
-        <button class="btn primary" id="fly-start">Entrar al gimnasio</button>
+        <p class="rc-note">Radio RC por USB (Radiomaster, Jumper, FrSky): asígnala en <a href="#controles" style="color:var(--data)">Controles</a>.</p>
+        <div class="start-bar"><button class="btn primary" id="fly-start">Empezar a volar</button></div>
       </div>
     </div>
-    <div class="touch l" id="tl" hidden><i></i></div>
-    <div class="touch r" id="tr" hidden><i></i></div>
-    <button class="btn sm touch-arm" id="touch-arm" hidden>ARMAR</button>
+    <div class="touch l" id="tl" hidden aria-label="Stick izquierdo: acelerador y yaw"><i></i></div>
+    <div class="touch r" id="tr" hidden aria-label="Stick derecho: pitch y roll"><i></i></div>
+    <div class="hud" id="fly-hud" hidden>
+      <div><button class="hbtn" id="hud-menu">Ajustes</button><button class="hbtn" id="hud-view">Vista</button><button class="hbtn" id="hud-reset">Reiniciar</button></div>
+      <div><button class="hbtn arm" id="hud-arm">ARMAR</button><button class="hbtn" id="hud-exit">Salir</button></div>
+    </div>
+    <div class="rotate" id="fly-rotate" hidden><div class="rot-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="6" width="20" height="36" rx="3" fill="none" stroke="#f26111" stroke-width="3"/><path d="M40 30a14 14 0 0 1-14 12" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M24 40l3 2.5-3 2.5" fill="none" stroke="#fff" stroke-width="2.5"/></svg><b>Gira tu teléfono</b><span>La pista se vuela en horizontal.</span><button class="btn sm" id="rotate-ok">Seguir en vertical</button></div></div>
   </div>
   <aside class="side" aria-label="Ajustes de vuelo">
+    <button class="btn side-close" id="side-close">Cerrar ajustes</button>
     <div><h3>Escenario</h3>
       <div class="seg" id="fly-env-seg"><button data-v="gym" aria-pressed="true">Gimnasio</button><button data-v="slw">Tec Drone Championship SLW</button></div>
     </div>
@@ -1971,7 +2018,7 @@ const Fly = (() => {
     st.noiseSpike *= .9;
     return clamp(n, 0, .95);
   }
-  function drawOSD(g, w, h, analog) {
+  function drawOSD(g, w, h, analog, ins) {
     g.clearRect(0, 0, w, h);
     const fs = Math.max(11, Math.round(h / 34));
     if (analog) {
@@ -1986,32 +2033,32 @@ const Fly = (() => {
     }
     g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textBaseline = 'top'; g.lineJoin = 'round';
     const T = (s, x, y, al = 'left', col = '#fff', size = fs) => { g.font = `700 ${size}px "JetBrains Mono", monospace`; g.textAlign = al; g.lineWidth = Math.max(2, size / 5); g.strokeStyle = '#000'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
-    const m = fs * .9, c = S.craft, cellV = st.volt / c.cells;
-    T(st.turtle ? 'TURTLE' : { acro: 'ACRO', angle: 'ANGL', horizon: 'HOR' }[S.fm], m, m);
-    T(fmtClock(st.armTime), w - m, m, 'right');
+    const m = fs * .9, c = S.craft, cellV = st.volt / c.cells, mt = m + (ins ? ins.t : 0), ib = ins ? ins.b : 0;
+    T(st.turtle ? 'TURTLE' : { acro: 'ACRO', angle: 'ANGL', horizon: 'HOR' }[S.fm], m, mt);
+    T(fmtClock(st.armTime), w - m, mt, 'right');
     const blink = (performance.now() / 400 | 0) % 2;
     let center = '';
     if (!st.armed) center = st.crashed ? 'CRASH · DISARMED' : (st.warn === 'THROTTLE' ? 'THROTTLE · DISARMED' : st.warn === 'ANGLE' ? 'ANGLE · DISARMED' : 'DISARMED');
     else if (S.sag && cellV < 3.35) center = blink ? 'LAND NOW' : '';
     else if (S.sag && cellV < 3.5) center = blink ? 'LOW BATTERY' : '';
     if (center) T(center, w / 2, h * .28, 'center', center.includes('DISARMED') ? '#fff' : '#ff5252');
-    T(`${st.volt.toFixed(2)}V${c.cells > 1 ? ' ' + cellV.toFixed(2) + 'V/C' : ''}`, m, h - m - fs, 'left', cellV < 3.5 && S.sag ? '#ff5252' : '#fff');
-    T(`${Math.round(st.used)}mAh ${st.amps.toFixed(1)}A`, m, h - m - fs * 2.2);
-    T(`${(st.v.length() * 3.6).toFixed(0)}KM/H`, w - m, h - m - fs * 2.2, 'right');
-    T(`LQ 100 · ${Math.round(inp.thr * 100)}%`, w - m, h - m - fs, 'right');
-    T(`${st.p.y.toFixed(1)}M`, w - m, h / 2 - fs / 2, 'right');
+    T(`${st.volt.toFixed(2)}V${c.cells > 1 ? ' ' + cellV.toFixed(2) + 'V/C' : ''}`, m, h - ib - m - fs, 'left', cellV < 3.5 && S.sag ? '#ff5252' : '#fff');
+    T(`${Math.round(st.used)}mAh ${st.amps.toFixed(1)}A`, m, h - ib - m - fs * 2.2);
+    T(`${(st.v.length() * 3.6).toFixed(0)}KM/H`, w - m, h - ib - m - fs * 2.2, 'right');
+    T(`LQ 100 · ${Math.round(inp.thr * 100)}%`, w - m, h - ib - m - fs, 'right');
+    T(`${st.p.y.toFixed(1)}M`, w - m, Math.min(h / 2 - fs / 2, h - ib - m - fs * 3.6), 'right');
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 - fs, h / 2); g.lineTo(w / 2 - fs * .35, h / 2); g.moveTo(w / 2 + fs * .35, h / 2); g.lineTo(w / 2 + fs, h / 2); g.moveTo(w / 2, h / 2 - fs * .35); g.lineTo(w / 2, h / 2 - fs * .7); g.stroke();
-    if (S.practice === 'circuito') { T(`GATE ${lap.next + 1}/${GATES.length}`, w / 2, m, 'center', '#f26111'); if (lap.cur != null) T(fmtTime(lap.cur), w / 2, m + fs * 1.2, 'center'); }
-    if (S.practice === 'hover') T(`HOVER ${hoverTime.toFixed(1)}/${HOVER.goal}s`, w / 2, m, 'center', hoverTime >= HOVER.goal ? '#3fd17f' : '#ffffff');
+    if (S.practice === 'circuito') { T(`GATE ${lap.next + 1}/${GATES.length}`, w / 2, mt, 'center', '#f26111'); if (lap.cur != null) T(fmtTime(lap.cur), w / 2, mt + fs * 1.2, 'center'); }
+    if (S.practice === 'hover') T(`HOVER ${hoverTime.toFixed(1)}/${HOVER.goal}s`, w / 2, mt, 'center', hoverTime >= HOVER.goal ? '#3fd17f' : '#ffffff');
     if (envKey === 'slw' && S.practice !== 'libre') {
       const g0 = ENV.gates[lap.next];
-      T(`GATE ${lap.next + 1}/${ENV.gates.length}`, w / 2, m, 'center', '#f26111');
+      T(`GATE ${lap.next + 1}/${ENV.gates.length}`, w / 2, mt, 'center', '#f26111');
       if (S.practice === 'carrera') {
         const now = performance.now() / 1000, lapN = Math.min(race.laps, Math.floor(Math.max(0, race.passes - 1) / ENV.gates.length) + 1);
-        if (race.on) T(`VUELTA ${lapN}/${race.laps} · ${fmtTime(now - race.t0)}`, w / 2, m + fs * 1.2, 'center');
-        else if (race.total !== null) T(`META ${fmtTime(race.total)}`, w / 2, m + fs * 1.2, 'center', '#3fd17f');
-        else T('DESPEGA PARA EMPEZAR', w / 2, m + fs * 1.2, 'center');
-      } else if (lap.cur != null) T(fmtTime(lap.cur), w / 2, m + fs * 1.2, 'center');
+        if (race.on) T(`VUELTA ${lapN}/${race.laps} · ${fmtTime(now - race.t0)}`, w / 2, mt + fs * 1.2, 'center');
+        else if (race.total !== null) T(`META ${fmtTime(race.total)}`, w / 2, mt + fs * 1.2, 'center', '#3fd17f');
+        else T('DESPEGA PARA EMPEZAR', w / 2, mt + fs * 1.2, 'center');
+      } else if (lap.cur != null) T(fmtTime(lap.cur), w / 2, mt + fs * 1.2, 'center');
     }
   }
   function fmtClock(s) { const m = Math.floor(s / 60); return `${String(m).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
@@ -2038,15 +2085,16 @@ const Fly = (() => {
         for (let e = 0; e < 2; e++) { renderer.setViewport(e * W / 2, 0, W / 2, H); renderer.setScissor(e * W / 2, 0, W / 2, H); renderer.render(scene, cam); }
         renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
         octx.clearRect(0, 0, osd.width, osd.height);
-        const half = document.createElement('canvas'); half.width = osd.width / 2; half.height = osd.height; drawOSD(half.getContext('2d'), half.width, half.height, true);
+        const half = document.createElement('canvas'); half.width = osd.width / 2; half.height = osd.height; drawOSD(half.getContext('2d'), half.width, half.height, true, osdIns);
         octx.drawImage(half, 0, 0); octx.drawImage(half, osd.width / 2, 0);
-      } else { renderer.render(scene, cam); drawOSD(octx, osd.width, osd.height, S.view === 'fpv'); }
+      } else { renderer.render(scene, cam); drawOSD(octx, osd.width, osd.height, S.view === 'fpv', osdIns); }
     }
     updatePanel();
   }
   let panelT = 0;
   function updatePanel() {
     const n = performance.now(); if (n - panelT < 150) return; panelT = n;
+    if (immersive) { const b = $('#hud-arm'); b.textContent = st.armed ? 'DESARMAR' : 'ARMAR'; b.classList.toggle('on', st.armed); }
     const L = (a, b, c2) => { $('#l-cur').textContent = a; $('#l-last').textContent = b; $('#l-best').textContent = c2; };
     if (S.practice === 'carrera') { L('Carrera', 'Vuelta', 'Récord 3 vueltas'); $('#t-cur').textContent = race.on ? fmtTime(performance.now() / 1000 - race.t0) : race.total !== null ? fmtTime(race.total) : '—'; $('#t-last').textContent = race.on ? `${Math.min(race.laps, Math.floor(Math.max(0, race.passes - 1) / ENV.gates.length) + 1)} de ${race.laps}` : '—'; $('#t-best').textContent = fmtTime(race.best); return; }
     if (S.practice === 'hover') { L('En la zona', 'Meta', 'Mejor vuelta'); $('#t-cur').textContent = hoverTime.toFixed(1) + ' s'; $('#t-last').textContent = HOVER.goal + ' s'; $('#t-best').textContent = '—'; return; }
@@ -2059,27 +2107,69 @@ const Fly = (() => {
     const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     osd.width = Math.round(w * dpr); osd.height = Math.round(h * dpr);
-    applyCam();
+    // espacio del OSD que no tapan los botones flotantes ni los sticks
+    const hud = $('#fly-hud'), tl = $('#tl');
+    osdIns = { t: !hud.hidden ? (hud.offsetHeight + 4) * dpr : 0, b: !tl.hidden ? (h - tl.offsetTop + 6) * dpr : 0 };
+    applyCam(); checkRotate();
   }
+  let osdIns = { t: 0, b: 0 };
 
-  /* ---------- táctil ---------- */
+  /* ---------- táctil (Modo 2: izquierdo acelerador/yaw, derecho pitch/roll) ---------- */
+  const isTouch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
   function bindTouch() {
-    if (!('ontouchstart' in window)) return;
-    ['#tl', '#tr', '#touch-arm'].forEach(s => $(s).hidden = false);
     const handle = (el, side) => {
-      const knob = el.querySelector('i');
+      const knob = el.querySelector('i'); let id = null;
+      const place = (x, y) => { knob.style.left = `calc(${50 + x * 40}% - 23px)`; knob.style.top = `calc(${50 + y * 40}% - 23px)`; };
       const mv = e => {
-        e.preventDefault(); const r = el.getBoundingClientRect(); const tt = Array.from(e.targetTouches)[0]; if (!tt) return;
-        const x = clamp((tt.clientX - r.left) / r.width * 2 - 1, -1, 1), y = clamp((tt.clientY - r.top) / r.height * 2 - 1, -1, 1);
-        knob.style.left = (r.width / 2 - 23 + x * r.width / 2 * .8) + 'px'; knob.style.top = (r.height / 2 - 23 + y * r.height / 2 * .8) + 'px';
+        if (e.pointerId !== id) return; e.preventDefault();
+        const r = el.getBoundingClientRect();
+        const x = clamp(((e.clientX - r.left) / r.width * 2 - 1) / .8, -1, 1), y = clamp(((e.clientY - r.top) / r.height * 2 - 1) / .8, -1, 1);
         touch.active = true;
         if (side === 'l') { touch.lx = x; touch.thr = clamp((1 - y) / 2, 0, 1); } else { touch.rx = x; touch.ry = y; }
+        place(x, y);
       };
-      const end = () => { if (side === 'l') { touch.lx = 0; knob.style.left = '42px'; } else { touch.rx = 0; touch.ry = 0; knob.style.left = '42px'; knob.style.top = '42px'; } };
-      el.addEventListener('touchstart', mv, { passive: false }); el.addEventListener('touchmove', mv, { passive: false }); el.addEventListener('touchend', end);
+      el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(id); } catch (_) {} Audio.ensure(); mv(e); });
+      el.addEventListener('pointermove', mv);
+      const end = e => { if (e.pointerId !== id) return; id = null; if (side === 'l') { touch.lx = 0; place(0, 1 - 2 * touch.thr); } else { touch.rx = 0; touch.ry = 0; place(0, 0); } };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      place(0, side === 'l' ? 1 : 0);
     };
     handle($('#tl'), 'l'); handle($('#tr'), 'r');
-    $('#touch-arm').addEventListener('click', () => { setArm(!st.armed); $('#touch-arm').textContent = st.armed ? 'DESARMAR' : 'ARMAR'; });
+  }
+  let immersive = false, rotateOk = false;
+  function checkRotate() { const show = immersive && isTouch && !rotateOk && innerHeight > innerWidth; $('#fly-rotate').hidden = !show; }
+  function enterImmersive() {
+    immersive = true; const root = document.documentElement;
+    root.classList.add('immersive'); root.classList.remove('drawer');
+    $('#fly-hud').hidden = false; $('#tl').hidden = $('#tr').hidden = !isTouch;
+    if (isTouch) { S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); }
+    try {
+      const req = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen ? root.webkitRequestFullscreen() : null;
+      if (req && req.then) req.then(() => { try { const o = screen.orientation; if (isTouch && o && o.lock) o.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});
+    } catch (_) {}
+    [0, 120, 500].forEach(t => setTimeout(resize, t));
+  }
+  function exitImmersive() {
+    immersive = false; const root = document.documentElement;
+    root.classList.remove('immersive', 'drawer');
+    $('#fly-hud').hidden = true; $('#tl').hidden = $('#tr').hidden = true; $('#fly-rotate').hidden = true;
+    try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (_) {}
+    try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (_) {}
+    if (st.armed) setArm(false);
+    [0, 120, 500].forEach(t => setTimeout(resize, t));
+  }
+  function bindImmersive() {
+    const root = document.documentElement;
+    $('#hud-menu').addEventListener('click', () => root.classList.toggle('drawer'));
+    $('#side-close').addEventListener('click', () => root.classList.remove('drawer'));
+    $('#hud-view').addEventListener('click', cycleView);
+    $('#hud-reset').addEventListener('click', () => reset());
+    $('#hud-arm').addEventListener('click', () => { if (isTouch && !st.armed) touch.active = true; setArm(!st.armed); panelT = 0; updatePanel(); });
+    $('#hud-exit').addEventListener('click', exitImmersive);
+    $('#rotate-ok').addEventListener('click', () => { rotateOk = true; checkRotate(); });
+    window.addEventListener('orientationchange', () => setTimeout(resize, 300));
+    const fsChange = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && immersive && !isTouch) exitImmersive(); };
+    document.addEventListener('fullscreenchange', fsChange); document.addEventListener('webkitfullscreenchange', fsChange);
   }
 
   /* ---------- VR ---------- */
@@ -2128,10 +2218,10 @@ const Fly = (() => {
     bindRange('r-noise', 'o-noise', v => v + '%', v => S.noise = v / 100);
     bindRange('r-wind', 'o-wind', v => v ? v + ' m/s' : '0', v => S.wind = v);
     ['sag', 'crash', 'sound'].forEach(k => $('#c-' + k).addEventListener('change', e => S[k] = e.target.checked));
-    $('#fly-start').addEventListener('click', () => { $('#fly-intro').hidden = true; started = true; Audio.ensure(); $('#fly-canvas').focus(); });
+    $('#fly-start').addEventListener('click', () => { $('#fly-intro').hidden = true; started = true; Audio.ensure(); if (isTouch) enterImmersive(); else $('#fly-canvas').focus(); });
     $('#btn-vr').addEventListener('click', enterVR);
     $('#btn-cardboard').addEventListener('click', () => { S.stereo = !S.stereo; $('#btn-cardboard').setAttribute('aria-pressed', S.stereo); S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); resize(); toast(S.stereo ? 'Cardboard activo: pon el teléfono en horizontal' : 'Cardboard desactivado'); });
-    $('#btn-full').addEventListener('click', () => { const p = stage.requestFullscreen ? stage.requestFullscreen() : null; if (p && p.catch) p.catch(() => toast('Pantalla completa no disponible aquí')); });
+    $('#btn-full').addEventListener('click', enterImmersive);
     window.addEventListener('keydown', e => {
       if (currentView !== 'vuelo' || e.target.matches('input,select,textarea')) return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -2142,14 +2232,15 @@ const Fly = (() => {
       if (e.code === 'KeyV') cycleView();
       if (e.code === 'KeyM') cycleMode();
       if (e.code === 'KeyT') toggleTurtle();
+      if (e.code === 'Escape' && immersive) { if (document.documentElement.classList.contains('drawer')) document.documentElement.classList.remove('drawer'); else exitImmersive(); }
     });
-    bindTouch();
+    bindTouch(); bindImmersive();
     renderer.setAnimationLoop(frame);
   }
   return {
-    init, st, S, race, setEnv, get env() { return envKey; }, get gates() { return ENV.gates; }, get lap() { return lap; }, setThrottle(v) { kThr = v; },
+    init, st, S, race, setEnv, get env() { return envKey; }, get gates() { return ENV.gates; }, get lap() { return lap; }, setThrottle(v) { kThr = v; }, enterImmersive, exitImmersive,
     show() { running = true; last = 0; resize(); },
-    hide() { running = false; if (sound) sound.set(0, 0); }
+    hide() { running = false; if (sound) sound.set(0, 0); if (immersive) exitImmersive(); }
   };
 })();
 Views.vuelo = { show() { Fly.show(); }, hide() { Fly.hide(); } };
