@@ -445,6 +445,7 @@ kbd{font:600 11px var(--f-mono);background:var(--bg);border:1px solid var(--line
 .hbtn{background:rgba(28,27,28,.72);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:8px 12px;font:600 12px var(--f-display);letter-spacing:.05em;text-transform:uppercase;touch-action:manipulation;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .hbtn.arm{background:var(--osd);color:var(--ink);border-color:var(--osd);min-width:96px}
 .hbtn.arm.on{background:#d21f2a;color:#fff;border-color:#fff}
+.hbtn.on{border-color:var(--osd);color:var(--osd)}
 .rotate{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(10,12,18,.88);padding:16px}
 .rot-card{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:#fff}
 .rot-card svg{width:64px;height:64px}.rot-card b{font:400 18px var(--f-brand)}.rot-card span{color:var(--muted);font-size:13px}
@@ -614,7 +615,7 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
           <li>Pulgar izquierdo: acelerador ↕ (se queda donde lo dejas) · yaw ↔</li>
           <li>Pulgar derecho: pitch ↕ · roll ↔</li>
           <li>Gira el teléfono en horizontal. <b>Ajustes</b> abre el panel y <b>Salir</b> regresa al menú.</li>
-          <li>Con mando PS o Xbox conectado desaparecen los controles de la pantalla y se activa Cardboard. <b>Start/Options</b> sale y <b>Select/Share</b> muestra los botones.</li></ul></div>
+          <li>Con mando PS o Xbox conectado desaparecen los controles de la pantalla. Toca la pantalla (o <b>Select/Share</b>) para ver los botones; ahí activas o desactivas <b>Cardboard</b> (también con R3). <b>Start/Options</b> sale.</li></ul></div>
         <div class="ctl-grid">
           <div class="pad-col"><h4>Mando PS / Xbox (Modo 2)</h4><ul>
             <li>Stick izq.: acelerador ↕ · yaw ↔</li>
@@ -634,7 +635,7 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
     <div class="touch l" id="tl" hidden aria-label="Stick izquierdo: acelerador y yaw"><i></i></div>
     <div class="touch r" id="tr" hidden aria-label="Stick derecho: pitch y roll"><i></i></div>
     <div class="hud" id="fly-hud" hidden>
-      <div><button class="hbtn" id="hud-menu">Ajustes</button><button class="hbtn" id="hud-view">Vista</button><button class="hbtn" id="hud-reset">Reiniciar</button></div>
+      <div><button class="hbtn" id="hud-menu">Ajustes</button><button class="hbtn" id="hud-view">Vista</button><button class="hbtn" id="hud-reset">Reiniciar</button><button class="hbtn" id="hud-cb">Cardboard: no</button></div>
       <div><button class="hbtn arm" id="hud-arm">ARMAR</button><button class="hbtn" id="hud-exit">Salir</button></div>
     </div>
     <div class="rotate" id="fly-rotate" hidden><div class="rot-card"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="6" width="20" height="36" rx="3" fill="none" stroke="#f26111" stroke-width="3"/><path d="M40 30a14 14 0 0 1-14 12" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M24 40l3 2.5-3 2.5" fill="none" stroke="#fff" stroke-width="2.5"/></svg><b>Gira tu teléfono</b><span>La pista se vuela en horizontal.</span><button class="btn sm" id="rotate-ok">Seguir en vertical</button></div></div>
@@ -2140,7 +2141,7 @@ const Fly = (() => {
   }
   let immersive = false, rotateOk = false;
   /* Celular + mando PS/Xbox: sin controles en pantalla, solo vista Cardboard */
-  let padMode = false, hudPeek = false, stereoBefore = false; const padPrev = {};
+  let padMode = false, hudPeek = false; const padPrev = {};
   function padEdge(i) { const p = Input.pad(), v = !!(p && p.buttons[i] && p.buttons[i].pressed), was = padPrev[i]; padPrev[i] = v; return v && !was; }
   function applyChrome() {
     $('#fly-hud').hidden = !(immersive && (!padMode || hudPeek));
@@ -2150,10 +2151,14 @@ const Fly = (() => {
   }
   function setPadMode(on) {
     padMode = on; hudPeek = false;
-    if (on) { stereoBefore = S.stereo; S.stereo = true; S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); touch.active = false; toast('Mando conectado: modo Cardboard · Start/Options sale · Select/Share muestra botones'); }
-    else { S.stereo = stereoBefore; if (immersive) toast('Mando desconectado: vuelven los controles táctiles'); }
-    $('#btn-cardboard').setAttribute('aria-pressed', S.stereo);
+    if (on) { S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); touch.active = false; toast('Mando conectado · toca la pantalla o Select/Share para ver botones · R3 activa Cardboard · Start/Options sale'); }
+    else if (immersive) toast('Mando desconectado: vuelven los controles táctiles');
     applyChrome();
+  }
+  function setCardboard(on) {
+    S.stereo = on; if (on) { S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); }
+    $('#btn-cardboard').setAttribute('aria-pressed', on); $('#hud-cb').classList.toggle('on', on); $('#hud-cb').textContent = on ? 'Cardboard: sí' : 'Cardboard: no';
+    resize(); toast(on ? 'Cardboard activado' : 'Cardboard desactivado');
   }
   function padModeTick() {
     if (!immersive || !isTouch) { if (padMode) setPadMode(false); return; }
@@ -2162,6 +2167,7 @@ const Fly = (() => {
     if (padMode) {
       if (padEdge(9)) { exitImmersive(); return; }
       if (padEdge(8)) { hudPeek = !hudPeek; applyChrome(); }
+      if (padEdge(11)) setCardboard(!S.stereo);
     }
   }
   function checkRotate() { const show = immersive && isTouch && !rotateOk && innerHeight > innerWidth; $('#fly-rotate').hidden = !show; }
@@ -2178,7 +2184,7 @@ const Fly = (() => {
   }
   function exitImmersive() {
     immersive = false; const root = document.documentElement;
-    if (padMode) { padMode = false; S.stereo = stereoBefore; $('#btn-cardboard').setAttribute('aria-pressed', S.stereo); }
+    padMode = false; hudPeek = false;
     root.classList.remove('immersive', 'drawer');
     $('#fly-hud').hidden = true; $('#tl').hidden = $('#tr').hidden = true; $('#fly-rotate').hidden = true;
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (_) {}
@@ -2194,6 +2200,9 @@ const Fly = (() => {
     $('#hud-reset').addEventListener('click', () => reset());
     $('#hud-arm').addEventListener('click', () => { if (isTouch && !st.armed) touch.active = true; setArm(!st.armed); panelT = 0; updatePanel(); });
     $('#hud-exit').addEventListener('click', exitImmersive);
+    $('#hud-cb').addEventListener('click', () => setCardboard(!S.stereo));
+    // con mando: tocar la pantalla muestra u oculta los botones
+    stage.addEventListener('pointerdown', e => { if (!padMode || e.target.closest('.hud,.touch,.rotate,.intro')) return; hudPeek = !hudPeek; applyChrome(); });
     $('#rotate-ok').addEventListener('click', () => { rotateOk = true; checkRotate(); });
     window.addEventListener('orientationchange', () => setTimeout(resize, 300));
     const fsChange = () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && immersive && !isTouch) exitImmersive(); };
@@ -2248,7 +2257,7 @@ const Fly = (() => {
     ['sag', 'crash', 'sound'].forEach(k => $('#c-' + k).addEventListener('change', e => S[k] = e.target.checked));
     $('#fly-start').addEventListener('click', () => { $('#fly-intro').hidden = true; started = true; Audio.ensure(); if (isTouch) enterImmersive(); else $('#fly-canvas').focus(); });
     $('#btn-vr').addEventListener('click', enterVR);
-    $('#btn-cardboard').addEventListener('click', () => { S.stereo = !S.stereo; $('#btn-cardboard').setAttribute('aria-pressed', S.stereo); S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); resize(); toast(S.stereo ? 'Cardboard activo: pon el teléfono en horizontal' : 'Cardboard desactivado'); });
+    $('#btn-cardboard').addEventListener('click', () => setCardboard(!S.stereo));
     $('#btn-full').addEventListener('click', enterImmersive);
     window.addEventListener('keydown', e => {
       if (currentView !== 'vuelo' || e.target.matches('input,select,textarea')) return;
