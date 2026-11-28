@@ -570,8 +570,8 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
     <div class="toast" id="fly-toast" style="opacity:0"></div>
     <div class="intro" id="fly-intro">
       <div class="card">
-        <h2>Gimnasio Hangar4All · Whoop 65 mm</h2>
-        <p>Física de un whoop 1S de 28 g con caída de voltaje real. Arma con el acelerador abajo, como en Betaflight.</p>
+        <h2>Hangar4All · entrenamiento whoop</h2>
+        <p>Whoop 1S de 28 g con caída de voltaje real. Practica en el gimnasio y después en la pista Whoop Class del Tec Drone Championship SLW, con carrera de 3 vueltas desde la base de madera. Arma con el acelerador abajo, como en Betaflight.</p>
         <div class="ctl-grid">
           <div><h4>Mando PS / Xbox (Modo 2)</h4><ul>
             <li>Stick izq.: acelerador ↕ · yaw ↔</li>
@@ -593,11 +593,14 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
     <button class="btn sm touch-arm" id="touch-arm" hidden>ARMAR</button>
   </div>
   <aside class="side" aria-label="Ajustes de vuelo">
+    <div><h3>Escenario</h3>
+      <div class="seg" id="fly-env-seg"><button data-v="gym" aria-pressed="true">Gimnasio</button><button data-v="slw">Tec Drone Championship SLW</button></div>
+    </div>
     <div><h3>Práctica</h3>
       <div class="seg" id="fly-mode-seg"><button data-v="libre" aria-pressed="true">Libre</button><button data-v="circuito">Circuito</button><button data-v="hover">Hover</button></div>
       <p class="note" id="fly-mode-note" style="margin-top:6px">Vuela sin cronómetro por el gimnasio.</p>
     </div>
-    <div><h3>Tiempos</h3><dl class="kv" id="fly-times"><dt>Vuelta actual</dt><dd id="t-cur">—</dd><dt>Última</dt><dd id="t-last">—</dd><dt>Mejor</dt><dd id="t-best">—</dd><dt>Choques</dt><dd id="t-crash">0</dd></dl></div>
+    <div><h3>Tiempos</h3><dl class="kv" id="fly-times"><dt id="l-cur">Vuelta actual</dt><dd id="t-cur">—</dd><dt id="l-last">Última</dt><dd id="t-last">—</dd><dt id="l-best">Mejor</dt><dd id="t-best">—</dd><dt>Choques</dt><dd id="t-crash">0</dd></dl></div>
     <div><h3>Drone</h3>
       <select id="fly-craft"><option value="w65">Whoop 65 mm · 0702 23000KV · 1S 300 mAh</option><option value="w75">Whoop 75 mm · 0802 19000KV · 1S 450 mAh</option><option value="tp">Toothpick 2.5" · 1103 · 2S 450 mAh</option></select>
     </div>
@@ -619,7 +622,7 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
       <label class="chk"><input type="checkbox" id="c-crash" checked> Choques fuertes desarman</label>
       <label class="chk"><input type="checkbox" id="c-sound" checked> Sonido de motores</label>
       <label class="rng">Interferencia de video<output id="o-noise">20%</output><input type="range" id="r-noise" min="0" max="100" value="20"></label>
-      <label class="rng">Corriente de aire (ventilador)<output id="o-wind">0</output><input type="range" id="r-wind" min="0" max="10" value="0"></label>
+      <label class="rng">Corriente de aire (ventilador del gimnasio)<output id="o-wind">0</output><input type="range" id="r-wind" min="0" max="10" value="0"></label>
     </div>
     <div><h3>Visor</h3>
       <div class="row"><button class="btn" id="btn-vr">Entrar en VR</button><button class="btn" id="btn-cardboard">Cardboard</button></div>
@@ -1366,19 +1369,20 @@ class socket:
 /* ===== Hangar4All · simulador de vuelo whoop ===== */
 'use strict';
 const Fly = (() => {
+  /* pitchV: velocidad de paso de la hélice (m/s), arriba de eso el empuje cae. crashV: impacto que desarma. pw: sensibilidad a propwash */
   const CRAFTS = {
-    w65: { name: 'Whoop 65', mass: .028, twr: 3.3, cells: 1, vmax: 4.35, cap: 300, imax: 9, rint: .11, r: .036, drag: .0048, kv: 23000, tau: .028 },
-    w75: { name: 'Whoop 75', mass: .034, twr: 3.0, cells: 1, vmax: 4.35, cap: 450, imax: 11, rint: .10, r: .042, drag: .0052, kv: 19000, tau: .032 },
-    tp: { name: 'Toothpick', mass: .075, twr: 5.2, cells: 2, vmax: 8.4, cap: 450, imax: 26, rint: .18, r: .06, drag: .0055, kv: 7000, tau: .022 }
+    w65: { name: 'Whoop 65', type: 'whoop', mass: .028, twr: 3.3, cells: 1, vmax: 4.35, cap: 300, imax: 9, rint: .11, r: .036, drag: .0048, lin: .012, kv: 23000, tau: .028, pitchV: 16, crashV: 4.2, pw: .5, chase: .6 },
+    w75: { name: 'Whoop 75', type: 'whoop', mass: .034, twr: 3.0, cells: 1, vmax: 4.35, cap: 450, imax: 11, rint: .10, r: .042, drag: .0052, lin: .014, kv: 19000, tau: .032, pitchV: 15, crashV: 4.2, pw: .5, chase: .7 },
+    tp: { name: 'Toothpick', type: 'whoop', mass: .075, twr: 5.2, cells: 2, vmax: 8.4, cap: 450, imax: 26, rint: .18, r: .06, drag: .0055, lin: .02, kv: 7000, tau: .022, pitchV: 28, crashV: 6, pw: .7, chase: .9 },
   };
-  const ROOM = { x: 8, z: 5.2, h: 4 };
   const GRAV = 9.81;
   const GATE_S = 0.5, GATE_T = 0.035;
   const GATES = [[0, .7, 1.2, 0], [2.6, 1.1, -1.8, 0], [5.2, .6, -3.6, 90], [6.2, 1.3, .2, 0], [3.6, .5, 3.4, 90], [-1.8, 1.4, 3.4, 90], [-5.2, .8, .6, 0], [-2.8, 1.6, -3.6, 90]];
-  const START = new THREE.Vector3(0, 0.03, 3.6);
   const HOVER = { x: 0, y: 1.0, z: -0.3, r: .35, tol: .15, goal: 20 };
+  let ROOM, START, ENV, envKey = 'gym';
+  const ENVS = {};
   let renderer, scene, fpvCam, extCam, rig, drone, props = [], canopy, osd, octx, stage;
-  let boxes = []; // colisiones {min,max}
+  let boxes = [];
   let gateMeshes = [], hoverMesh, fanMesh;
   let osdPlane, osdTex, osdCanvasVR;
   let running = false, started = false, last = 0, acc = 0;
@@ -1387,12 +1391,13 @@ const Fly = (() => {
     craft: CRAFTS.w65, practice: 'libre', fm: 'angle', view: 'fpv', center: 200, max: 670, expo: .4, tilt: 15, fov: 118,
     sag: true, crash: true, sound: true, noise: .2, wind: 0, stereo: false
   };
-  const st = { p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), armed: false, turtle: false, used: 0, volt: 4.35, amps: 0, thrust: 0, armTime: 0, crashed: false, crashes: 0, lastHit: 0, warn: '', noiseSpike: 0 };
-  const lap = { next: 0, start: null, cur: null, last: null, best: store.get('bestlap', null) };
+  const st = { p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), w: new THREE.Vector3(), armed: false, turtle: false, used: 0, volt: 4.35, amps: 0, thrust: 0, armTime: 0, crashed: false, crashes: 0, lastHit: 0, warn: '', noiseSpike: 0, pwPhase: 0, pw: 0, minDist: 99, block: 0 };
+  const lap = { next: 0, start: null, cur: null, last: null, best: null };
   let hoverTime = 0;
   const inp = { thr: 0, yaw: 0, pitch: 0, roll: 0 };
   let kThr = 0, touch = { l: null, r: null, lx: 0, ly: 0, rx: 0, ry: 0, thr: 0, active: false };
   const tmpV = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+  const deg = THREE.MathUtils.degToRad;
 
   /* ---------- texturas procedurales ---------- */
   function canvasTex(w, h, draw, repeat) {
@@ -1400,57 +1405,40 @@ const Fly = (() => {
     const t = new THREE.CanvasTexture(c); if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
     t.anisotropy = 8; return t;
   }
-  function floorTex() {
-    return canvasTex(2048, 1332, (g, w, h) => {
-      const px = w / (ROOM.x * 2);
-      for (let y = 0; y < h; y += px * .09) {
-        for (let x = -((y / 7) % 300); x < w; x += px * 1.2) {
-          const l = 160 + Math.random() * 30; g.fillStyle = `rgb(${l + 22},${l - 4},${l - 42})`; g.fillRect(x, y, px * 1.2, px * .09);
-        }
-      }
+  let seed = 7; const srnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+  /* ======================= GIMNASIO ======================= */
+  function buildGym() {
+    const R = { x: 8, z: 5.2, h: 4, walls: true };
+    ROOM = R; START = new THREE.Vector3(0, 0.03, 3.6);
+    scene = new THREE.Scene(); boxes = []; gateMeshes = [];
+    scene.background = new THREE.Color(0x1b1f29); scene.fog = new THREE.Fog(0x1b1f29, 14, 30);
+    scene.add(new THREE.HemisphereLight(0xdde6ff, 0x6a5440, .75));
+    const sun = new THREE.DirectionalLight(0xffffff, .65); sun.position.set(3, 8, 2); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 6, bottom: -6, near: 1, far: 20 }); scene.add(sun);
+    const floorT = canvasTex(2048, 1332, (g, w, h) => {
+      const px = w / (R.x * 2);
+      for (let y = 0; y < h; y += px * .09) for (let x = -((y / 7) % 300); x < w; x += px * 1.2) { const l = 160 + Math.random() * 30; g.fillStyle = `rgb(${l + 22},${l - 4},${l - 42})`; g.fillRect(x, y, px * 1.2, px * .09); }
       g.globalAlpha = .08; for (let i = 0; i < 4000; i++) { g.fillStyle = Math.random() < .5 ? '#000' : '#fff'; g.fillRect(Math.random() * w, Math.random() * h, 2, 1); } g.globalAlpha = 1;
       g.strokeStyle = '#2f5fd0'; g.lineWidth = px * .05; g.strokeRect(px * .8, px * .8, w - px * 1.6, h - px * 1.6);
       g.beginPath(); g.moveTo(w / 2, px * .8); g.lineTo(w / 2, h - px * .8); g.stroke();
       g.beginPath(); g.arc(w / 2, h / 2, px * 1.8, 0, Math.PI * 2); g.stroke();
       g.strokeStyle = '#d23a2a'; g.beginPath(); g.arc(px * .8, h / 2, px * 5, -Math.PI / 2, Math.PI / 2); g.stroke(); g.beginPath(); g.arc(w - px * .8, h / 2, px * 5, Math.PI / 2, Math.PI * 1.5); g.stroke();
-      // base de despegue
       const sx = w / 2 + START.x * px, sy = h / 2 + START.z * px;
       g.fillStyle = '#2b2b2b'; g.fillRect(sx - px * .2, sy - px * .2, px * .4, px * .4); g.strokeStyle = '#f26111'; g.lineWidth = px * .015; g.strokeRect(sx - px * .2, sy - px * .2, px * .4, px * .4);
       g.fillStyle = '#f26111'; g.font = `bold ${px * .12}px sans-serif`; g.textAlign = 'center'; g.fillText('START', sx, sy + px * .3);
     });
-  }
-  function wallTex() {
-    return canvasTex(512, 512, (g, w, h) => {
-      g.fillStyle = '#c9ccd4'; g.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 ? -32 : 0; x < w; x += 64) { g.fillStyle = `hsl(220,8%,${74 + Math.random() * 6}%)`; g.fillRect(x + 1, y + 1, 62, 30); }
-    }, [10, 3]);
-  }
-
-  /* ---------- escena ---------- */
-  function addBox(min, max, mat, collide = true, cast = true) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(max[0] - min[0], max[1] - min[1], max[2] - min[2]), mat);
-    m.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); m.castShadow = cast; m.receiveShadow = true; scene.add(m);
-    if (collide) boxes.push({ min: new THREE.Vector3(...min), max: new THREE.Vector3(...max) });
-    return m;
-  }
-  function buildScene() {
-    scene = new THREE.Scene(); scene.background = new THREE.Color(0x1b1f29); scene.fog = new THREE.Fog(0x1b1f29, 14, 30);
-    scene.add(new THREE.HemisphereLight(0xdde6ff, 0x6a5440, .75));
-    const sun = new THREE.DirectionalLight(0xffffff, .65); sun.position.set(3, 8, 2); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 6, bottom: -6, near: 1, far: 20 }); scene.add(sun);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x * 2, ROOM.z * 2), new THREE.MeshLambertMaterial({ map: floorTex() }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(R.x * 2, R.z * 2), new THREE.MeshLambertMaterial({ map: floorT }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-    const wm = new THREE.MeshLambertMaterial({ map: wallTex() });
+    const wm = new THREE.MeshLambertMaterial({ map: canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#c9ccd4'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 ? -32 : 0; x < w; x += 64) { g.fillStyle = `hsl(220,8%,${74 + Math.random() * 6}%)`; g.fillRect(x + 1, y + 1, 62, 30); } }, [10, 3]) });
     const mk = (w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wm); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m); };
-    mk(ROOM.x * 2, ROOM.h, 0, ROOM.h / 2, -ROOM.z, 0); mk(ROOM.x * 2, ROOM.h, 0, ROOM.h / 2, ROOM.z, Math.PI);
-    mk(ROOM.z * 2, ROOM.h, -ROOM.x, ROOM.h / 2, 0, Math.PI / 2); mk(ROOM.z * 2, ROOM.h, ROOM.x, ROOM.h / 2, 0, -Math.PI / 2);
-    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.x * 2, ROOM.z * 2), new THREE.MeshLambertMaterial({ color: 0x3a3f4c })); ceil.rotation.x = Math.PI / 2; ceil.position.y = ROOM.h; scene.add(ceil);
+    mk(R.x * 2, R.h, 0, R.h / 2, -R.z, 0); mk(R.x * 2, R.h, 0, R.h / 2, R.z, Math.PI);
+    mk(R.z * 2, R.h, -R.x, R.h / 2, 0, Math.PI / 2); mk(R.z * 2, R.h, R.x, R.h / 2, 0, -Math.PI / 2);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(R.x * 2, R.z * 2), new THREE.MeshLambertMaterial({ color: 0x3a3f4c })); ceil.rotation.x = Math.PI / 2; ceil.position.y = R.h; scene.add(ceil);
     const lampM = new THREE.MeshBasicMaterial({ color: 0xfff6e0 });
-    for (let x = -6; x <= 6; x += 4) for (let z = -3; z <= 3; z += 3) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, .05, .25), lampM); l.position.set(x, ROOM.h - .03, z); scene.add(l); }
-    // colchonetas en pared
+    for (let x = -6; x <= 6; x += 4) for (let z = -3; z <= 3; z += 3) { const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, .05, .25), lampM); l.position.set(x, R.h - .03, z); scene.add(l); }
     const matM = new THREE.MeshLambertMaterial({ color: 0x2a4fa8 });
-    for (let i = -3; i <= 3; i++) addBox([i * 2 - .9, 0, -ROOM.z], [i * 2 + .9, 1.8, -ROOM.z + .06], matM, false);
-    // mesas
+    for (let i = -3; i <= 3; i++) addBox([i * 2 - .9, 0, -R.z], [i * 2 + .9, 1.8, -R.z + .06], matM, false);
     const wood = new THREE.MeshLambertMaterial({ color: 0x9a6b3c }), metal = new THREE.MeshLambertMaterial({ color: 0x5a606d });
     const table = (cx, cz, w, d) => {
       addBox([cx - w / 2, .71, cz - d / 2], [cx + w / 2, .75, cz + d / 2], wood);
@@ -1458,25 +1446,30 @@ const Fly = (() => {
     };
     table(2.0, 1.6, 1.6, .8); table(-5.0, -2.6, 1.6, .8);
     const conc = new THREE.MeshLambertMaterial({ color: 0x8d8f96 });
-    addBox([-.2, 0, -1.4], [.2, ROOM.h, -1.0], conc); addBox([-3.7, 0, 1.6], [-3.3, ROOM.h, 2.0], conc);
-    // banderas
-    const flagM = new THREE.MeshLambertMaterial({ color: 0xffd23a });
-    [[4.2, -.8], [-1.2, -3.2], [-6.4, 2.6]].forEach(([x, z]) => { addBox([x - .02, 0, z - .02], [x + .02, 1.9, z + .02], metal); const f = new THREE.Mesh(new THREE.PlaneGeometry(.3, .9), flagM); f.position.set(x + .16, 1.5, z); f.material.side = THREE.DoubleSide; scene.add(f); });
-    // ventilador
+    addBox([-.2, 0, -1.4], [.2, R.h, -1.0], conc); addBox([-3.7, 0, 1.6], [-3.3, R.h, 2.0], conc);
+    const flagM = new THREE.MeshLambertMaterial({ color: 0xffd23a, side: THREE.DoubleSide });
+    [[4.2, -.8], [-1.2, -3.2], [-6.4, 2.6]].forEach(([x, z]) => { addBox([x - .02, 0, z - .02], [x + .02, 1.9, z + .02], metal); const f = new THREE.Mesh(new THREE.PlaneGeometry(.3, .9), flagM); f.position.set(x + .16, 1.5, z); scene.add(f); });
     fanMesh = new THREE.Group(); const fanRing = new THREE.Mesh(new THREE.TorusGeometry(.35, .04, 8, 24), metal); fanRing.rotation.y = Math.PI / 2; fanMesh.add(fanRing);
     const fanStand = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.1), metal); fanStand.position.y = -.55; fanMesh.add(fanStand);
     fanMesh.position.set(-7.4, 1.1, -1); scene.add(fanMesh);
     buildGates();
-    hoverMesh = new THREE.Mesh(new THREE.CylinderGeometry(HOVER.r, HOVER.r, HOVER.tol * 2, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x4cc3e6, transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false }));
+    hoverMesh = new THREE.Mesh(new THREE.CylinderGeometry(HOVER.r, HOVER.r, HOVER.tol * 2, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xf26111, transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false }));
     hoverMesh.position.set(HOVER.x, HOVER.y, HOVER.z); scene.add(hoverMesh);
-    const pad = new THREE.Mesh(new THREE.RingGeometry(HOVER.r - .03, HOVER.r, 32), new THREE.MeshBasicMaterial({ color: 0x4cc3e6 })); pad.rotation.x = -Math.PI / 2; pad.position.set(HOVER.x, .005, HOVER.z); hoverMesh.userData.pad = pad; scene.add(pad);
+    const pad = new THREE.Mesh(new THREE.RingGeometry(HOVER.r - .03, HOVER.r, 32), new THREE.MeshBasicMaterial({ color: 0xf26111 })); pad.rotation.x = -Math.PI / 2; pad.position.set(HOVER.x, .005, HOVER.z); hoverMesh.userData.pad = pad; scene.add(pad);
+    return { key: 'gym', scene, boxes, room: R, start: START.clone(), pilot: new THREE.Vector3(0, 1.65, R.z - .4), far: 60, losSize: 2.5, sun: null, gaps: [], gateMeshes, hoverMesh, fan: fanMesh, practices: [['libre', 'Libre'], ['circuito', 'Circuito'], ['hover', 'Hover']] };
+  }
+  function addBox(min, max, mat, collide = true, cast = true) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(max[0] - min[0], max[1] - min[1], max[2] - min[2]), mat);
+    m.position.set((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); m.castShadow = cast; m.receiveShadow = true; scene.add(m);
+    if (collide) { const vol = (max[0] - min[0]) * (max[1] - min[1]) * (max[2] - min[2]); boxes.push({ min: new THREE.Vector3(...min), max: new THREE.Vector3(...max), solid: vol > 3 }); }
+    return m;
   }
   function buildGates() {
     const stand = new THREE.MeshLambertMaterial({ color: 0x444a57 });
     GATES.forEach((g, gi) => {
       const [x, y, z, yaw] = g, s = GATE_S, t = GATE_T, rot = yaw === 90;
       const grp = new THREE.Group();
-      const mat = new THREE.MeshLambertMaterial({ color: gi % 2 ? 0xff7a1a : 0x2f8cff, emissive: 0x000000 });
+      const mat = new THREE.MeshLambertMaterial({ color: gi % 2 ? 0xf26111 : 0xffffff, emissive: 0x000000 });
       const bars = [[0, s / 2 + t / 2, s + 2 * t, t], [0, -s / 2 - t / 2, s + 2 * t, t], [-s / 2 - t / 2, 0, t, s], [s / 2 + t / 2, 0, t, s]];
       bars.forEach(([bx, by, bw, bh]) => {
         const lx = rot ? 0 : bx, lz = rot ? bx : 0, w = rot ? t : bw, d = rot ? bw : t;
@@ -1486,58 +1479,278 @@ const Fly = (() => {
       const ph = y - s / 2 - t;
       if (ph > .02) { const p = new THREE.Mesh(new THREE.BoxGeometry(.03, ph, .03), stand); p.position.set(0, -s / 2 - t - ph / 2, 0); grp.add(p); boxes.push({ min: new THREE.Vector3(x - .015, 0, z - .015), max: new THREE.Vector3(x + .015, ph, z + .015) }); }
       const base = new THREE.Mesh(new THREE.BoxGeometry(.3, .02, .3), stand); base.position.y = -y + .01; grp.add(base);
-      // número
       const num = canvasTex(64, 64, (c) => { c.fillStyle = '#fff'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(gi + 1, 32, 34); });
       const lab = new THREE.Mesh(new THREE.PlaneGeometry(.14, .14), new THREE.MeshBasicMaterial({ map: num, transparent: true, side: THREE.DoubleSide }));
       lab.position.set(0, s / 2 + t + .09, 0); if (rot) lab.rotation.y = Math.PI / 2; grp.add(lab);
       grp.position.set(x, y, z); scene.add(grp); gateMeshes.push({ grp, mat, g });
     });
   }
+
+  /* ======================= TEC DRONE CHAMPIONSHIP SLW · WHOOP CLASS =======================
+     Salón de eventos recreado a partir de los videos de la competencia: loseta brillante de 60 cm,
+     muros azul marino con paneles grises, luces azules, mesas con mantel azul, sillas rojas, templete
+     de pilotos y base de despegue de madera. Placas blancas de 50 cm con aro rojo (hueco de 32 cm),
+     montadas en PVC: compuerta de piso, grupo de tres aros, torre de dos aros y postes altos. */
+  const BOARD = .5, HOLE = .16;
+  let panels = [];
+  function boardTex(num) {
+    return canvasTex(256, 256, (g, w) => {
+      g.fillStyle = '#f7f7f4'; g.fillRect(0, 0, w, w);
+      g.strokeStyle = '#d9d9d4'; g.lineWidth = 3; g.strokeRect(2, 2, w - 4, w - 4);
+      const c = w / 2, ro = w * (HOLE + .035) / BOARD, ri = w * HOLE / BOARD;
+      g.fillStyle = '#d7192b'; g.beginPath(); g.arc(c, c, ro, 0, 7); g.fill();
+      // borde ajedrezado como en las placas reales
+      for (let k = 0; k < 36; k++) { if (k % 2) continue; const a0 = k / 36 * Math.PI * 2, a1 = (k + 1) / 36 * Math.PI * 2; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(c, c, ri + 6, a0, a1); g.arc(c, c, ri + 2, a1, a0, true); g.closePath(); g.fill(); }
+      g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.arc(c, c, ri, 0, 7); g.fill(); g.globalCompositeOperation = 'source-over';
+      if (num) { g.fillStyle = '#1c1b1c'; g.font = '700 26px "Chakra Petch", sans-serif'; g.textAlign = 'right'; g.fillText(num, w - 10, 30); }
+    });
+  }
+  const pvcM = () => new THREE.MeshLambertMaterial({ color: 0xf1f1ee });
+  function pvc(x0, y0, z0, x1, y1, z1, collide = true) {
+    const a = new THREE.Vector3(x0, y0, z0), b = new THREE.Vector3(x1, y1, z1), L = a.distanceTo(b);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(.012, .012, L, 8), pvcM());
+    m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); m.castShadow = true; scene.add(m);
+    if (collide) boxes.push({ min: new THREE.Vector3(Math.min(x0, x1) - .013, Math.min(y0, y1) - .013, Math.min(z0, z1) - .013), max: new THREE.Vector3(Math.max(x0, x1) + .013, Math.max(y0, y1) + .013, Math.max(z0, z1) + .013) });
+  }
+  /* placa con aro: centro c, yaw (0 = mira hacia +z) */
+  function board(c, yaw, num) {
+    const mat = new THREE.MeshLambertMaterial({ map: boardTex(num), transparent: true, alphaTest: .5, side: THREE.DoubleSide, emissive: 0x3a3a3a });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(BOARD, BOARD), mat); m.position.copy(c); m.rotation.y = yaw; m.castShadow = true; scene.add(m);
+    const n = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const p = { c: c.clone(), n, right, up: new THREE.Vector3(0, 1, 0), hw: BOARD / 2, hh: BOARD / 2, t: .006, r: HOLE, mesh: m, mat };
+    panels.push(p); return p;
+  }
+  const local = (o, yaw, x, y, z) => new THREE.Vector3(o.x + x * Math.cos(yaw) + z * Math.sin(yaw), y, o.z - x * Math.sin(yaw) + z * Math.cos(yaw));
+  function feet(o, yaw, x) { const a = local(o, yaw, x, .012, -.22), b = local(o, yaw, x, .012, .22); pvc(a.x, a.y, a.z, b.x, b.y, b.z, false); }
+  /* compuerta de piso: una placa sobre dos patas */
+  function floorGate(x, z, yaw, num) {
+    const o = new THREE.Vector3(x, 0, z), cy = .08 + BOARD / 2;
+    const p = board(local(o, yaw, 0, cy, 0), yaw, num);
+    [-1, 1].forEach(s => { const a = local(o, yaw, s * (BOARD / 2 + .012), 0, 0), b = local(o, yaw, s * (BOARD / 2 + .012), cy + BOARD / 2, 0); pvc(a.x, 0, a.z, b.x, b.y, b.z); feet(o, yaw, s * (BOARD / 2 + .012)); });
+    return [p];
+  }
+  /* grupo de tres aros: uno bajo al frente y dos arriba atrás */
+  function cluster(x, z, yaw, num) {
+    const o = new THREE.Vector3(x, 0, z), low = .08 + BOARD / 2, high = .62 + BOARD / 2, back = -.28;
+    const p0 = board(local(o, yaw, 0, low, 0), yaw, num);
+    const p1 = board(local(o, yaw, -BOARD / 2 - .01, high, back), yaw), p2 = board(local(o, yaw, BOARD / 2 + .01, high, back), yaw);
+    [-1, 1].forEach(s => { const a = local(o, yaw, s * (BOARD / 2 + .012), 0, 0), b = local(o, yaw, s * (BOARD / 2 + .012), low + BOARD / 2, 0); pvc(a.x, 0, a.z, b.x, b.y, b.z); feet(o, yaw, s * (BOARD / 2 + .012)); });
+    [-1, 0, 1].forEach(s => { const xx = s * (BOARD + .022), y0 = s ? 0 : high - BOARD / 2 - .02, a = local(o, yaw, xx, y0, back), b = local(o, yaw, xx, high + BOARD / 2, back); pvc(a.x, y0, a.z, b.x, b.y, b.z); if (!s) return; const f0 = local(o, yaw, xx, .012, back - .2), f1 = local(o, yaw, xx, .012, back + .2); pvc(f0.x, f0.y, f0.z, f1.x, f1.y, f1.z, false); });
+    return [p0, p1, p2];
+  }
+  /* torre: poste de PVC con dos placas apiladas */
+  function tower(x, z, yaw, num) {
+    const o = new THREE.Vector3(x, 0, z), y0 = .30 + BOARD / 2, y1 = y0 + BOARD + .04, px = -BOARD / 2 - .015, top = 1.75;
+    const p0 = board(local(o, yaw, 0, y0, 0), yaw), p1 = board(local(o, yaw, 0, y1, 0), yaw, num);
+    const a = local(o, yaw, px, 0, 0), b = local(o, yaw, px, top, 0); pvc(a.x, 0, a.z, b.x, top, b.z);
+    const c = local(o, yaw, -px, 0, 0), d = local(o, yaw, -px, y1 + BOARD / 2, 0); pvc(c.x, 0, c.z, d.x, d.y, d.z);
+    feet(o, yaw, px); feet(o, yaw, -px);
+    const f0 = local(o, yaw, px - .25, .012, 0), f1 = local(o, yaw, px + .25, .012, 0); pvc(f0.x, f0.y, f0.z, f1.x, f1.y, f1.z, false);
+    return [p0, p1];
+  }
+  function pole(x, z, h = 2.1) { pvc(x, 0, z, x, h, z); pvc(x - .25, .012, z, x + .25, .012, z, false); pvc(x, .012, z - .25, x, .012, z + .25, false); }
+
+  function buildSLW() {
+    const R = { x: 20, z: 15, h: 6, walls: true };
+    ROOM = R; START = new THREE.Vector3(0, .03, 8.2);
+    scene = new THREE.Scene(); boxes = []; panels = []; seed = 23;
+    scene.background = new THREE.Color(0x10131e); scene.fog = new THREE.Fog(0x10131e, 25, 60);
+    scene.add(new THREE.HemisphereLight(0xf4f2ea, 0x6b6458, .62));
+    const key = new THREE.DirectionalLight(0xffffff, .38); key.position.set(4, 12, 6); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+    Object.assign(key.shadow.camera, { left: -16, right: 16, top: 14, bottom: -14, near: 1, far: 30 }); scene.add(key);
+    // loseta brillante 60 cm
+    const tileT = canvasTex(512, 512, (g, w) => {
+      const n = 4, s = w / n;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const l = 226 + Math.random() * 10; g.fillStyle = `rgb(${l},${l - 4},${l - 14})`; g.fillRect(i * s, j * s, s, s); for (let k = 0; k < 60; k++) { g.fillStyle = `rgba(150,140,120,${Math.random() * .12})`; g.fillRect(i * s + Math.random() * s, j * s + Math.random() * s, 3, 2); } }
+      g.strokeStyle = '#b9b2a4'; g.lineWidth = 3; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, w); g.stroke(); g.beginPath(); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); }
+    }, [R.x * 2 / 2.4, R.z * 2 / 2.4]);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(R.x * 2, R.z * 2), new THREE.MeshPhongMaterial({ map: tileT, shininess: 70, specular: 0x555555 }));
+    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+    // línea punteada que delimita la pista y franja oscura del salón
+    const deco = canvasTex(1024, 768, (g, w, h) => {
+      const px = w / (R.x * 2), P = (x, z) => [(x + R.x) * px, (z + R.z) * px];
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = 'rgba(40,42,52,.85)'; const [sx0, sy0] = P(-R.x, -12.6); g.fillRect(sx0, sy0, w, .9 * px);
+      g.strokeStyle = '#1c1b1c'; g.lineWidth = .04 * px; g.setLineDash([.35 * px, .3 * px]); const [a, b] = P(-13, -11.4), [c, d] = P(13, 9.3); g.strokeRect(a, b, c - a, d - b); g.setLineDash([]);
+      for (let x = -11; x < 11; x += .4) { const [u, v] = P(x, 9.6); g.fillStyle = Math.round(x / .4) % 2 ? '#1c1b1c' : '#f2c230'; g.fillRect(u, v, .4 * px, .09 * px); }
+    });
+    const decoM = new THREE.Mesh(new THREE.PlaneGeometry(R.x * 2, R.z * 2), new THREE.MeshBasicMaterial({ map: deco, transparent: true, depthWrite: false }));
+    decoM.rotation.x = -Math.PI / 2; decoM.position.y = .003; scene.add(decoM);
+    // reflejos de luces en el piso
+    const glow = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+    const glowB = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(70,90,255,.6)'); r.addColorStop(1, 'rgba(70,90,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+    // muros: azul marino con paneles grises y puertas
+    const navy = new THREE.MeshLambertMaterial({ color: 0x1d2742 }), gray = new THREE.MeshLambertMaterial({ color: 0x6c6f76 }), door = new THREE.MeshLambertMaterial({ color: 0xa6a9ae });
+    const wall = (w, h, x, y, z, ry, m) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.position.set(x, y, z); p.rotation.y = ry; scene.add(p); };
+    wall(R.x * 2, R.h, 0, R.h / 2, -R.z, 0, navy); wall(R.x * 2, R.h, 0, R.h / 2, R.z, Math.PI, navy);
+    wall(R.z * 2, R.h, -R.x, R.h / 2, 0, Math.PI / 2, navy); wall(R.z * 2, R.h, R.x, R.h / 2, 0, -Math.PI / 2, navy);
+    [-11, -3, 9].forEach(x => addBox([x, 0, -R.z], [x + 3.4, 4.6, -R.z + .25], gray, false));
+    [[-8.6, door], [3.2, door]].forEach(([x, m]) => addBox([x, 0, -R.z + .2], [x + 1.1, 2.3, -R.z + .3], m, false));
+    addBox([R.x - .25, 0, -6], [R.x, 4.6, 2], gray, false);
+    // salidas de emergencia
+    const exitM = new THREE.MeshBasicMaterial({ color: 0xd81e2a });
+    [[-8, -R.z + .32], [4, -R.z + .32]].forEach(([x, z]) => { const e = new THREE.Mesh(new THREE.BoxGeometry(.35, .14, .02), exitM); e.position.set(x, 2.9, z); scene.add(e); });
+    // luces azules (uplights) en el muro del público
+    const upT = canvasTex(64, 256, (g, w, h) => { const r = g.createLinearGradient(0, h, 0, 0); r.addColorStop(0, 'rgba(60,80,255,.95)'); r.addColorStop(1, 'rgba(60,80,255,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(w * .4, h); g.lineTo(0, 0); g.lineTo(w, 0); g.lineTo(w * .6, h); g.fill(); });
+    for (let z = -12; z <= 12; z += 4) { const u = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.6), new THREE.MeshBasicMaterial({ map: upT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); u.position.set(-R.x + .03, 2.3, z); u.rotation.y = Math.PI / 2; scene.add(u); }
+    // techo con plafones y luminarias
+    const ceilT = canvasTex(256, 256, (g, w) => { g.fillStyle = '#e9e7df'; g.fillRect(0, 0, w, w); g.strokeStyle = '#c9c6bc'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, w); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } }, [R.x * 2 / 2.4, R.z * 2 / 2.4]);
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(R.x * 2, R.z * 2), new THREE.MeshBasicMaterial({ map: ceilT, color: 0xb9b6ad })); ceil.rotation.x = Math.PI / 2; ceil.position.y = R.h; scene.add(ceil);
+    const lampM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (let x = -16; x <= 16; x += 5.4) for (let z = -12; z <= 12; z += 4.8) {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(1.2, .04, .6), lampM); l.position.set(x, R.h - .02, z); scene.add(l);
+      const r = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, opacity: .28 })); r.rotation.x = -Math.PI / 2; r.position.set(x * .92, .006, z * .92); scene.add(r);
+    }
+    const pl = [[-6, -4], [6, -4], [0, 5]]; pl.forEach(([x, z]) => { const p = new THREE.PointLight(0xfff8ec, .22, 16); p.position.set(x, R.h - .5, z); scene.add(p); });
+    for (let z = -11; z <= 7; z += 4.5) { const r = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.4), new THREE.MeshBasicMaterial({ map: glowB, transparent: true, depthWrite: false })); r.rotation.x = -Math.PI / 2; r.position.set(-15.2, .007, z); scene.add(r); }
+    // mesas con mantel azul y sillas rojas (zona del público, izquierda)
+    const cloth = new THREE.MeshLambertMaterial({ color: 0x1946b8 }), chairM = new THREE.MeshLambertMaterial({ color: 0x8e2633 }), legM = new THREE.MeshLambertMaterial({ color: 0x3a3a3e });
+    for (let z = -11; z <= 7; z += 3) for (let x = -19; x <= -15.6; x += 2.2) {
+      addBox([x, 0, z], [x + 1.5, .76, z + .75], cloth);
+      [[.2, -.35], [.9, -.35], [.2, 1.1], [.9, 1.1]].forEach(([dx, dz]) => { addBox([x + dx, .45, z + dz], [x + dx + .42, .5, z + dz + .42], chairM, false); addBox([x + dx, .5, z + dz + (dz < 0 ? 0 : .38)], [x + dx + .42, .95, z + dz + (dz < 0 ? .04 : .42)], chairM, false); });
+    }
+    // filas de sillas rojas (derecha)
+    for (let z = -12; z <= 5; z += .95) for (let x = 15; x <= 19; x += .52) {
+      addBox([x, .45, z], [x + .44, .5, z + .44], chairM, false); addBox([x, .5, z + .4], [x + .44, .92, z + .44], chairM, false); addBox([x + .02, 0, z + .02], [x + .05, .45, z + .05], legM, false);
+    }
+    boxes.push({ min: new THREE.Vector3(15, 0, -12), max: new THREE.Vector3(19.5, .95, 5.5), solid: true });
+    // templete de pilotos con barandal
+    const stageM = new THREE.MeshLambertMaterial({ color: 0xf0f0ec });
+    addBox([-10, 0, 10.2], [10, .6, 14.6], stageM);
+    for (let x = -10; x <= 10; x += 2.5) addBox([x - .03, .6, 10.25], [x + .03, 1.6, 10.31], legM);
+    addBox([-10, 1.55, 10.22], [10, 1.6, 10.34], legM);
+    // pantalla y banner
+    const ban = canvasTex(256, 512, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#1d2742'; g.font = '700 30px "Chakra Petch", sans-serif'; g.textAlign = 'center'; ['Tec Drone', 'Championship', 'SLW'].forEach((t, i) => g.fillText(t, w / 2, 120 + i * 40)); g.fillStyle = '#f26111'; g.fillRect(40, 270, w - 80, 6); g.fillStyle = '#1d2742'; g.font = '500 20px "IBM Plex Sans", sans-serif'; g.fillText('Whoop Class', w / 2, 320); });
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(.9, 1.8), new THREE.MeshLambertMaterial({ map: ban })); banner.position.set(-12.5, .9, 10.5); banner.rotation.y = Math.PI * .85; scene.add(banner);
+    // base de despegue de madera grabada
+    const padT = canvasTex(256, 256, (g, w) => {
+      const c = w / 2; g.fillStyle = '#c99a63'; g.beginPath(); g.arc(c, c, c - 2, 0, 7); g.fill();
+      for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(120,80,40,${Math.random() * .2})`; g.beginPath(); g.moveTo(0, Math.random() * w); g.lineTo(w, Math.random() * w); g.stroke(); }
+      g.strokeStyle = '#7d5531'; g.lineWidth = 3; [c - 12, c - 40, 46].forEach(r => { g.beginPath(); g.arc(c, c, r, 0, 7); g.stroke(); });
+      g.fillStyle = '#7d5531'; g.font = '700 17px "Chakra Petch", sans-serif'; g.textAlign = 'center';
+      const txt = 'TEC DRONE CHAMPIONSHIP · SLW · '; for (let i = 0; i < txt.length; i++) { const a = -Math.PI / 2 + i / txt.length * Math.PI * 2; g.save(); g.translate(c + Math.cos(a) * (c - 27), c + Math.sin(a) * (c - 27)); g.rotate(a + Math.PI / 2); g.fillText(txt[i], 0, 6); g.restore(); }
+      g.font = '700 34px "Chakra Petch", sans-serif'; g.fillText('TDC', c, c + 12);
+    });
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(.3, 40), new THREE.MeshLambertMaterial({ map: padT })); pad.rotation.x = -Math.PI / 2; pad.position.set(START.x, .009, START.z); pad.receiveShadow = true; scene.add(pad);
+    const padEdge = new THREE.Mesh(new THREE.CylinderGeometry(.3, .3, .008, 40, 1, true), new THREE.MeshLambertMaterial({ color: 0x9c7446 })); padEdge.position.set(START.x, .004, START.z); scene.add(padEdge);
+    // ---- trazado (sentido antihorario visto desde el templete)
+    const D = Math.PI / 2;
+    const g1 = floorGate(0, 6.2, 0, '1');
+    const t1 = tower(-5.2, 1.6, 0, '2');
+    const c1 = cluster(-6.4, -5.2, -D, '3');
+    const t2 = tower(0, -8.6, -D, '4');
+    const c2 = cluster(6.3, -4.6, Math.PI, '5');
+    const g6 = floorGate(5.4, 4.6, D, '6');
+    // obstáculos de relleno y postes como en los videos
+    cluster(-1.2, -2.2, .4); tower(2.8, -1.4, -.3); floorGate(-9.6, -8.8, .8); cluster(9.8, -9.4, 2.6); tower(-10.6, 5.2, 1.2); floorGate(10.4, 1.6, -1.1);
+    [[-3, 4.4], [-8.8, -1.8], [-3.6, -10.2], [4.4, -11], [9.6, -1.2], [7.6, 7.4], [1.8, 2.2]].forEach(([x, z]) => pole(x, z));
+    // compuertas en orden: [panel, nombre]
+    const gates = [[g1[0], 'Compuerta de salida'], [t1[0], 'Torre izquierda · aro bajo'], [c1[0], 'Grupo de 3 · aro bajo'], [t2[1], 'Torre del fondo · aro alto'], [c2[2], 'Grupo de 3 · aro alto'], [g6[0], 'Compuerta de regreso']]
+      .map(([p, name], i) => ({ p, name, idx: i }));
+    gates.forEach(gt => { const ring = new THREE.Mesh(new THREE.RingGeometry(HOLE + .005, HOLE + .035, 40), new THREE.MeshBasicMaterial({ color: 0xf26111, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); ring.position.copy(gt.p.c).addScaledVector(gt.p.n, .004); ring.lookAt(gt.p.c.clone().add(gt.p.n)); scene.add(ring); gt.hl = ring; });
+    return { key: 'slw', scene, boxes, panels, room: R, start: START.clone(), pilot: new THREE.Vector3(0, 2.1, 12.4), far: 80, losSize: 1.2, sun: null, gates, gateMeshes: [], hoverMesh: null, fan: null,
+      practices: [['libre', 'Libre'], ['vueltas', 'Vueltas'], ['carrera', 'Carrera 3 vueltas']] };
+  }
+  /* colisión con placas: el dron pasa solo si cabe por el hueco del aro */
+  function collidePanels(rr) {
+    for (const p of panels) {
+      const rel = st.p.clone().sub(p.c), d = rel.dot(p.n);
+      if (Math.abs(d) > rr + p.t) continue;
+      const u = rel.dot(p.right), v = rel.dot(p.up);
+      if (Math.abs(u) > p.hw + rr * .5 || Math.abs(v) > p.hh + rr * .5) continue;
+      if (Math.hypot(u, v) < p.r - rr * .55) continue;          // dentro del hueco
+      const s = d >= 0 ? 1 : -1; st.p.addScaledVector(p.n, s * (rr + p.t) - d);
+      const vn = st.v.dot(p.n) * s;
+      if (vn < 0) { impact(-vn); st.v.addScaledVector(p.n, -vn * 1.35 * s); st.v.multiplyScalar(.8); }
+    }
+  }
+  /* paso por compuertas en orden y cronometraje */
+  const race = { on: false, t0: 0, passes: 0, total: null, best: null, laps: 3 };
+  function crossPanel(p, a, b) {
+    const da = a.clone().sub(p.c).dot(p.n), db = b.clone().sub(p.c).dot(p.n);
+    if (da === db || Math.sign(da) === Math.sign(db)) return false;
+    const t = da / (da - db), x = a.clone().lerp(b, t).sub(p.c);
+    return Math.hypot(x.dot(p.right), x.dot(p.up)) < p.r;
+  }
+  function checkTrack(prev, now) {
+    if (!st.armed) return;
+    const gs = ENV.gates;
+    if (S.practice === 'carrera' && !race.on && race.total === null && st.p.distanceTo(START) > .25) { race.on = true; race.t0 = now; race.passes = 0; toast('¡Salida! 3 vueltas'); }
+    gs.forEach((gt, i) => {
+      if (!crossPanel(gt.p, prev, st.p)) return;
+      if (i !== lap.next) { if (S.practice !== 'libre') toast(`Te saltaste la compuerta ${lap.next + 1}: regresa por ella`); return; }
+      if (S.practice === 'carrera' && race.on) {
+        race.passes++;
+        if (race.passes === race.laps * gs.length + 1) {
+          race.on = false; race.total = now - race.t0;
+          if (race.best === null || race.total < race.best) { race.best = race.total; store.set('bestrace_slw', race.total); toast('¡Récord! ' + fmtTime(race.total)); } else toast('Meta: ' + fmtTime(race.total));
+          lap.next = 0; updateGateHighlight(); return;
+        }
+      }
+      lapPassed(gs.length, 'bestlap_slw');
+    });
+  }
+
+  /* ---------- drone ---------- */
   function buildDrone() {
     drone = new THREE.Group();
-    const c = S.craft, sc = c.r / .036;
-    const dark = new THREE.MeshLambertMaterial({ color: 0x1d1f24 }), duct = new THREE.MeshLambertMaterial({ color: 0x23262e });
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(.05 * sc, .004, .05 * sc), dark); drone.add(plate);
-    props = [];
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], i) => {
-      const off = .026 * sc;
-      const d = new THREE.Mesh(new THREE.CylinderGeometry(.018 * sc, .018 * sc, .014, 20, 1, true), duct); d.material.side = THREE.DoubleSide; d.position.set(a * off, .004, b * off); d.castShadow = true; drone.add(d);
-      const p = new THREE.Mesh(new THREE.CircleGeometry(.0165 * sc, 18), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x9a9aa0 : 0xcccccc, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
-      p.rotation.x = -Math.PI / 2; p.position.set(a * off, .008, b * off); drone.add(p); props.push(p);
-    });
-    canopy = new THREE.Mesh(new THREE.SphereGeometry(.016 * sc, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xf26111 }));
-    canopy.scale.set(1, .9, 1.25); canopy.position.y = .002; canopy.castShadow = true; drone.add(canopy);
-    const led = new THREE.Mesh(new THREE.BoxGeometry(.01, .002, .004), new THREE.MeshBasicMaterial({ color: 0x4cc3e6 })); led.position.set(0, .002, .03 * sc); drone.add(led);
-    rig = new THREE.Object3D(); rig.position.set(0, .016, -.03 * sc); drone.add(rig);
-    fpvCam = new THREE.PerspectiveCamera(80, 4 / 3, .008, 60); rig.add(fpvCam);
+    const c = S.craft; props = [];
+      const sc = c.r / .036;
+      const dark = new THREE.MeshLambertMaterial({ color: 0x1d1f24 }), duct = new THREE.MeshLambertMaterial({ color: 0x23262e, side: THREE.DoubleSide });
+      drone.add(new THREE.Mesh(new THREE.BoxGeometry(.05 * sc, .004, .05 * sc), dark));
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b], i) => {
+        const off = .026 * sc;
+        const d = new THREE.Mesh(new THREE.CylinderGeometry(.018 * sc, .018 * sc, .014, 20, 1, true), duct); d.position.set(a * off, .004, b * off); d.castShadow = true; drone.add(d);
+        const p = new THREE.Mesh(new THREE.CircleGeometry(.0165 * sc, 18), new THREE.MeshBasicMaterial({ color: i % 2 ? 0x9a9aa0 : 0xcccccc, transparent: true, opacity: .35, side: THREE.DoubleSide, depthWrite: false }));
+        p.rotation.x = -Math.PI / 2; p.position.set(a * off, .008, b * off); drone.add(p); props.push(p);
+      });
+      canopy = new THREE.Mesh(new THREE.SphereGeometry(.016 * sc, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xf26111 }));
+      canopy.scale.set(1, .9, 1.25); canopy.position.y = .002; canopy.castShadow = true; drone.add(canopy);
+      rig = new THREE.Object3D(); rig.position.set(0, .016, -.03 * sc); drone.add(rig);
+      fpvCam = new THREE.PerspectiveCamera(80, 4 / 3, .008, ENV ? ENV.far : 60);
+    rig.add(fpvCam);
     scene.add(drone);
-    // OSD para VR
     osdCanvasVR = document.createElement('canvas'); osdCanvasVR.width = 1024; osdCanvasVR.height = 768;
     osdTex = new THREE.CanvasTexture(osdCanvasVR);
     osdPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.33, 1), new THREE.MeshBasicMaterial({ map: osdTex, transparent: true, depthTest: false }));
     osdPlane.position.z = -1.2; osdPlane.renderOrder = 10; osdPlane.visible = false; fpvCam.add(osdPlane);
   }
   function applyCam() {
-    rig.rotation.x = THREE.MathUtils.degToRad(S.tilt);
+    if (!rig) return;
+    rig.rotation.x = deg(S.tilt);
     const w = stage.clientWidth / (S.stereo ? 2 : 1), h = stage.clientHeight, asp = w / Math.max(1, h);
-    // FOV horizontal -> vertical
-    const hf = THREE.MathUtils.degToRad(Math.min(S.fov, 165));
-    fpvCam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hf / 2) / asp)); fpvCam.aspect = asp; fpvCam.updateProjectionMatrix();
-    extCam.aspect = stage.clientWidth / Math.max(1, h); extCam.updateProjectionMatrix();
+    const hf = deg(Math.min(S.fov, 165));
+    fpvCam.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(hf / 2) / asp)); fpvCam.aspect = asp; fpvCam.far = ENV.far; fpvCam.updateProjectionMatrix();
+    extCam.aspect = stage.clientWidth / Math.max(1, h); extCam.far = ENV.far; extCam.updateProjectionMatrix();
+  }
+  function setEnv(k) {
+    if (!ENVS[k]) ENVS[k] = k === 'gym' ? buildGym() : buildSLW();
+    if (drone && scene) scene.remove(drone);
+    ENV = ENVS[k]; envKey = k; scene = ENV.scene; boxes = ENV.boxes; panels = ENV.panels || []; ROOM = ENV.room; START = ENV.start.clone();
+    gateMeshes = ENV.gateMeshes; hoverMesh = ENV.hoverMesh; fanMesh = ENV.fan;
+    if (drone) scene.add(drone);
+    setSeg($('#fly-env-seg'), k);
+    const seg = $('#fly-mode-seg');
+    seg.innerHTML = ENV.practices.map(([v, l]) => `<button data-v="${v}" aria-pressed="${v === 'libre'}">${l}</button>`).join('');
+    S.practice = 'libre'; $('#fly-mode-note').textContent = NOTES[k].libre;
+    lap.best = store.get(k === 'gym' ? 'bestlap' : 'bestlap_slw', null); race.best = store.get('bestrace_slw', null);
+    if (renderer) { applyCam(); reset(); }
   }
 
   /* ---------- estado / reinicio ---------- */
   function reset(full = true) {
-    st.p.copy(START); st.v.set(0, 0, 0); st.w.set(0, 0, 0); st.q.identity();
+    st.p.copy(START); st.p.y = S.craft.r * .55 + .002; st.v.set(0, 0, 0); st.w.set(0, 0, 0); st.q.identity();
     st.armed = false; st.turtle = false; st.crashed = false; st.armTime = 0; st.thrust = 0;
     if (full) st.used = 0;
     kThr = 0; touch.thr = 0;
     lap.next = 0; lap.start = null; lap.cur = null; hoverTime = 0;
+    race.on = false; race.passes = 0; race.total = null;
     updateGateHighlight(); toast('Listo en la base. Acelerador abajo y arma.');
   }
   function updateGateHighlight() {
-    gateMeshes.forEach((gm, i) => { const on = S.practice === 'circuito' && i === lap.next; gm.mat.emissive.setHex(on ? 0x553300 : 0x000000); gm.grp.visible = S.practice !== 'hover'; });
+    gateMeshes.forEach((gm, i) => { const on = S.practice === 'circuito' && i === lap.next; gm.mat.emissive.setHex(on ? 0x662200 : 0x000000); gm.grp.visible = S.practice !== 'hover'; });
     if (hoverMesh) { hoverMesh.visible = S.practice === 'hover'; hoverMesh.userData.pad.visible = S.practice === 'hover'; }
+    if (ENV && ENV.gates) ENV.gates.forEach((g, i) => { g.hl.material.opacity = S.practice !== 'libre' && i === lap.next ? .95 : 0; });
   }
   let toastT = 0;
   function toast(msg) { const t = $('#fly-toast'); t.textContent = msg; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, 2600); }
@@ -1557,7 +1770,6 @@ const Fly = (() => {
   function readInput(dt) {
     const sticks = Input.sticks();
     const K = c => Input.k(c);
-    // teclado
     if (K('KeyW')) kThr = clamp(kThr + dt * .55, 0, 1);
     if (K('KeyS')) kThr = clamp(kThr - dt * .8, 0, 1);
     const ky = (K('KeyD') ? 1 : 0) - (K('KeyA') ? 1 : 0), kp = (K('ArrowUp') ? 1 : 0) - (K('ArrowDown') ? 1 : 0), kr = (K('ArrowRight') ? 1 : 0) - (K('ArrowLeft') ? 1 : 0);
@@ -1575,11 +1787,10 @@ const Fly = (() => {
       if (Input.edge('mode')) cycleMode();
       if (Input.edge('turtle')) toggleTurtle();
     }
-    // suavizado ligero (como filtro RC)
     const k = 1 - Math.exp(-dt / .02);
     inp.thr += (t.thr - inp.thr) * k; inp.yaw += (t.yaw - inp.yaw) * k; inp.pitch += (t.pitch - inp.pitch) * k; inp.roll += (t.roll - inp.roll) * k;
   }
-  function setArm(v, level = false) {
+  function setArm(v) {
     if (v === st.armed) return;
     if (v) {
       const up = tmpV.set(0, 1, 0).applyQuaternion(st.q);
@@ -1588,25 +1799,21 @@ const Fly = (() => {
       if (up.y < .8) { st.warn = 'ANGLE'; toast('No arma: el drone está inclinado. Usa modo tortuga (T) o reinicia (R).'); return; }
       if (st.used >= S.craft.cap * .97) { st.warn = 'BATT'; toast('Batería agotada. Reinicia para cambiarla.'); return; }
       st.armed = true; st.crashed = false; st.warn = ''; Audio.ensure();
-      if (lap.start === null && S.practice === 'circuito') lap.start = null;
     } else { st.armed = false; }
   }
   function toggleTurtle() { if (st.armed) return; st.turtle = !st.turtle; toast(st.turtle ? 'Modo tortuga listo: arma y mueve roll o pitch' : 'Modo tortuga desactivado'); }
   function cycleView() { const order = ['fpv', 'los', 'chase']; S.view = order[(order.indexOf(S.view) + 1) % 3]; setSeg($('#fly-view-seg'), S.view); }
   function cycleMode() { const order = ['angle', 'horizon', 'acro']; S.fm = order[(order.indexOf(S.fm) + 1) % 3]; setSeg($('#fly-fm-seg'), S.fm); toast('Modo ' + S.fm.toUpperCase()); }
 
+  const AIR0 = new THREE.Vector3();
   /* ---------- física ---------- */
   function physics(dt) {
-    const c = S.craft, q = st.q;
+    const c = S.craft, q = st.q, now = performance.now() / 1000;
     const up = tmpV.set(0, 1, 0).applyQuaternion(q).clone();
-    const onGround = st.p.y <= c.r * .55 + .002;
-    // objetivo de tasas (rad/s) en ejes del cuerpo: x=pitch(nariz arriba), y=-yaw, z=-roll
-    let pr = 0, yr = 0, rr = 0;
-    const deg = THREE.MathUtils.degToRad;
-    yr = deg(actualRate(inp.yaw));
-    if (st.turtle && st.armed) {
-      pr = -inp.pitch * 9; rr = inp.roll * 9; yr = 0;
-    } else if (S.fm === 'acro') { pr = -deg(actualRate(inp.pitch)); rr = deg(actualRate(inp.roll)); }
+    const onGround = st.p.y <= c.r * .55 + .004;
+    let pr = 0, yr = deg(actualRate(inp.yaw)), rr = 0;
+    if (st.turtle && st.armed) { pr = -inp.pitch * 9; rr = inp.roll * 9; yr = 0; }
+    else if (S.fm === 'acro') { pr = -deg(actualRate(inp.pitch)); rr = deg(actualRate(inp.roll)); }
     else {
       const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
       const curP = e.x, curR = -e.z, maxA = deg(55), kp = 7;
@@ -1615,83 +1822,82 @@ const Fly = (() => {
       else { const f = Math.min(1, Math.max(Math.abs(inp.pitch), Math.abs(inp.roll)) ** 2 * 1.2); pr = lerp(aP, -deg(actualRate(inp.pitch)), f); rr = lerp(aR, deg(actualRate(inp.roll)), f); }
     }
     const target = new THREE.Vector3(pr, -yr, -rr);
+    // aire relativo y propwash (bajar dentro del aire de tus propias hélices)
+    const air = AIR0;
+    const vrel = st.v.clone().sub(air);
+    const vAx = vrel.dot(up);
+    st.pw = st.armed && !st.turtle ? clamp((-vAx - 1.5) / 6, 0, 1) * c.pw * (.35 + st.thrust) : 0;
+    if (st.pw > .01) { st.pwPhase += dt * Math.PI * 2 * 24; target.x += Math.sin(st.pwPhase) * st.pw * 5; target.z += Math.cos(st.pwPhase * 1.3) * st.pw * 5; }
     if (st.armed) {
       const lowV = S.sag ? clamp((st.volt / c.cells - 3.0) / 1.0, .35, 1) : 1;
-      const k = 1 - Math.exp(-dt / (c.tau / lowV));
-      st.w.lerp(target, k);
-      // ruido de propwash / vibración
+      st.w.lerp(target, 1 - Math.exp(-dt / (c.tau / lowV)));
       const vib = .02 + st.thrust * .05;
       st.w.x += (Math.random() - .5) * vib; st.w.z += (Math.random() - .5) * vib;
-    } else {
-      st.w.multiplyScalar(onGround ? Math.exp(-dt * 12) : Math.exp(-dt * .4));
-    }
-    // integrar orientación
+    } else st.w.multiplyScalar(onGround ? Math.exp(-dt * 12) : Math.exp(-dt * .4));
     const wl = st.w.length();
     if (wl > 1e-6) { tmpQ.setFromAxisAngle(tmpV.copy(st.w).divideScalar(wl), wl * dt); q.multiply(tmpQ).normalize(); }
-    // empuje
+    // empuje (airmode: ralentí también en acro)
     let thrFrac = 0;
-    if (st.armed && !(st.turtle)) {
-      const idle = .045;
-      thrFrac = idle + (1 - idle) * Math.pow(clamp(inp.thr, 0, 1), 1.8);
-    }
-    let vf = 1;
-    if (S.sag) vf = clamp(Math.pow(st.volt / (c.cells * 4.2), 2), .25, 1.08);
+    if (st.armed && !st.turtle) { const idle = .045; thrFrac = idle + (1 - idle) * Math.pow(clamp(inp.thr, 0, 1), 1.8); }
+    let vf = S.sag ? clamp(Math.pow(st.volt / (c.cells * 4.2), 2), .25, 1.08) : 1;
     let T = thrFrac * c.twr * c.mass * GRAV * vf;
-    if (st.p.y < .12) T *= 1 + .12 * (1 - st.p.y / .12); // efecto suelo
+    T *= clamp(1 - Math.max(0, vAx) / c.pitchV, .05, 1);            // la hélice pierde empuje a alta velocidad
+    const ge = c.r * 3; if (st.p.y < ge) T *= 1 + .12 * (1 - st.p.y / ge); // efecto suelo
     st.thrust = thrFrac;
     const F = up.clone().multiplyScalar(T);
     F.y -= c.mass * GRAV;
-    const sp = st.v.length();
-    F.addScaledVector(st.v, -c.drag * sp - .012);
-    // viento del ventilador
-    if (S.wind > 0) {
+    const sp = vrel.length();
+    F.addScaledVector(vrel, -(c.drag * sp + c.lin));
+    if (fanMesh && S.wind > 0 && envKey === 'gym') {
       const rel = st.p.clone().sub(fanMesh.position);
       if (rel.x > 0) { const r2 = rel.y * rel.y + rel.z * rel.z, spread = .4 + rel.x * .25; const fall = Math.exp(-r2 / (spread * spread)) / (1 + rel.x * .35); F.x += S.wind * .0045 * fall * (1 + (Math.random() - .5) * .8); F.y += S.wind * .001 * fall * (Math.random() - .5) * 3; F.z += S.wind * .0015 * fall * (Math.random() - .5); }
     }
     st.v.addScaledVector(F, dt / c.mass);
     const prev = st.p.clone();
     st.p.addScaledVector(st.v, dt);
-    // batería
     const I = st.armed ? c.imax * Math.pow(thrFrac, 1.5) + .25 : 0;
     st.amps = lerp(st.amps, I, .1);
     if (S.sag) { st.used += I * dt / 3.6; const soc = 1 - st.used / c.cap; st.volt = c.cells * ocv(soc) * (c.vmax / (c.cells * 4.35)) - I * c.rint; if (soc < .02 && st.armed) { st.armed = false; toast('Batería agotada: el ESC cortó los motores'); } }
     else st.volt = c.vmax;
-    collide(prev, dt);
+    collide(prev);
     if (st.armed) st.armTime += dt;
     if (S.practice === 'circuito') checkGates(prev);
-    if (S.practice === 'hover' && st.armed) {
-      const dx = st.p.x - HOVER.x, dz = st.p.z - HOVER.z;
-      if (Math.hypot(dx, dz) < HOVER.r && Math.abs(st.p.y - HOVER.y) < HOVER.tol) hoverTime += dt;
-    }
-    if (lap.start !== null) lap.cur = performance.now() / 1000 - lap.start;
+    if (S.practice === 'hover' && st.armed) { const dx = st.p.x - HOVER.x, dz = st.p.z - HOVER.z; if (Math.hypot(dx, dz) < HOVER.r && Math.abs(st.p.y - HOVER.y) < HOVER.tol) hoverTime += dt; }
+    if (envKey === 'slw') checkTrack(prev, now);
+    if (lap.start !== null) lap.cur = now - lap.start;
   }
-  function impact(speed, normal) {
+  function impact(speed) {
     const c = S.craft;
-    st.noiseSpike = Math.min(1, speed / 4);
-    if (speed > 4.2 && S.crash && st.armed && !st.turtle) {
+    st.noiseSpike = Math.min(1, speed / (c.crashV * .9));
+    if (speed > c.crashV && S.crash && st.armed && !st.turtle) {
       st.armed = false; st.crashed = true; st.crashes++; $('#t-crash').textContent = st.crashes;
       st.w.set(rnd(-25, 25), rnd(-15, 15), rnd(-25, 25)); toast('Choque a ' + (speed * 3.6).toFixed(0) + ' km/h: desarmado');
-    } else if (speed > 1) {
-      st.w.x += rnd(-1, 1) * speed * 4; st.w.z += rnd(-1, 1) * speed * 4;
-    }
+    } else if (speed > 1) { st.w.x += rnd(-1, 1) * speed * 4 / Math.sqrt(c.mass / .03); st.w.z += rnd(-1, 1) * speed * 4 / Math.sqrt(c.mass / .03); }
   }
-  function collide(prev) {
+  function collide() {
     const c = S.craft, r = c.r * .55;
-    // piso
+    st.minDist = st.p.y - r;
     if (st.p.y < r) {
       const vy = -st.v.y; st.p.y = r;
-      if (vy > 0) { if (vy > 1.2) impact(vy); st.v.y = vy > .6 ? vy * .25 : 0; }
+      if (vy > 0) { if (vy > 1.2) impact(Math.hypot(vy, st.v.x * .3, st.v.z * .3)); st.v.y = vy > .6 ? vy * .25 : 0; }
       st.v.x *= .9; st.v.z *= .9;
       if (!st.armed || st.thrust < .1) settle();
     }
-    if (st.p.y > ROOM.h - r) { if (st.v.y > 1) impact(st.v.y); st.p.y = ROOM.h - r; st.v.y = -Math.abs(st.v.y) * .3; }
-    const bx = ROOM.x - r, bz = ROOM.z - r;
-    if (Math.abs(st.p.x) > bx) { impact(Math.abs(st.v.x)); st.p.x = Math.sign(st.p.x) * bx; st.v.x *= -.3; }
-    if (Math.abs(st.p.z) > bz) { impact(Math.abs(st.v.z)); st.p.z = Math.sign(st.p.z) * bz; st.v.z *= -.3; }
-    const rr = c.r;
+    if (ROOM.walls) {
+      if (st.p.y > ROOM.h - r) { if (st.v.y > 1) impact(st.v.y); st.p.y = ROOM.h - r; st.v.y = -Math.abs(st.v.y) * .3; }
+      const bx = ROOM.x - r, bz = ROOM.z - r;
+      if (Math.abs(st.p.x) > bx) { impact(Math.abs(st.v.x)); st.p.x = Math.sign(st.p.x) * bx; st.v.x *= -.3; }
+      if (Math.abs(st.p.z) > bz) { impact(Math.abs(st.v.z)); st.p.z = Math.sign(st.p.z) * bz; st.v.z *= -.3; }
+    } else {
+      if (st.p.y > ROOM.h) { st.p.y = ROOM.h; st.v.y = Math.min(0, st.v.y); }
+      st.p.x = clamp(st.p.x, -ROOM.x, ROOM.x); st.p.z = clamp(st.p.z, -ROOM.z, ROOM.z);
+    }
+    const rr = c.r, near = 3;
+    if (panels.length) collidePanels(rr);
     for (const b of boxes) {
       const cx = clamp(st.p.x, b.min.x, b.max.x), cy = clamp(st.p.y, b.min.y, b.max.y), cz = clamp(st.p.z, b.min.z, b.max.z);
       const dx = st.p.x - cx, dy = st.p.y - cy, dz = st.p.z - cz, d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < near * near) { const d = Math.sqrt(d2) - rr; if (d < st.minDist) st.minDist = d; }
       if (d2 >= rr * rr) continue;
       let n;
       if (d2 > 1e-10) { const d = Math.sqrt(d2); n = new THREE.Vector3(dx / d, dy / d, dz / d); st.p.addScaledVector(n, rr - d); }
@@ -1702,13 +1908,12 @@ const Fly = (() => {
       }
       const vn = st.v.dot(n);
       if (vn < 0) {
-        impact(-vn, n); st.v.addScaledVector(n, -vn * 1.35); st.v.multiplyScalar(.8);
+        impact(-vn); st.v.addScaledVector(n, -vn * 1.35); st.v.multiplyScalar(.8);
         if (n.y > .7 && (!st.armed || st.thrust < .1)) settle();
       }
     }
   }
   function settle() {
-    // apoyado: se acuesta sobre la cara más cercana conservando el yaw
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(st.q);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(st.q); fwd.y = 0; if (fwd.lengthSq() < 1e-4) fwd.set(0, 0, -1); fwd.normalize();
     const yaw = Math.atan2(-fwd.x, -fwd.z);
@@ -1723,33 +1928,33 @@ const Fly = (() => {
     const b = rot ? [st.p.z - z, st.p.y - y, st.p.x - x] : [st.p.x - x, st.p.y - y, st.p.z - z];
     if (Math.sign(a[2]) === Math.sign(b[2]) || a[2] === b[2]) return;
     const t = a[2] / (a[2] - b[2]), lx = lerp(a[0], b[0], t), ly = lerp(a[1], b[1], t);
-    if (Math.abs(lx) < GATE_S / 2 && Math.abs(ly) < GATE_S / 2) {
-      const now = performance.now() / 1000;
-      if (lap.next === 0) {
-        if (lap.start !== null) { const lt = now - lap.start; lap.last = lt; if (lap.best === null || lt < lap.best) { lap.best = lt; store.set('bestlap', lt); toast('¡Mejor vuelta! ' + fmtTime(lt)); } else toast('Vuelta: ' + fmtTime(lt)); }
-        lap.start = now;
-      }
-      lap.next = (lap.next + 1) % GATES.length; updateGateHighlight();
-    }
+    if (Math.abs(lx) < GATE_S / 2 && Math.abs(ly) < GATE_S / 2) lapPassed(GATES.length, 'bestlap');
   }
-
+  function lapPassed(total, key) {
+    const now = performance.now() / 1000;
+    if (lap.next === 0) {
+      if (lap.start !== null) { const lt = now - lap.start; lap.last = lt; if (lap.best === null || lt < lap.best) { lap.best = lt; store.set(key, lt); toast('¡Mejor vuelta! ' + fmtTime(lt)); } else toast('Vuelta: ' + fmtTime(lt)); }
+      lap.start = now;
+    }
+    lap.next = (lap.next + 1) % total; updateGateHighlight();
+  }
   /* ---------- cámaras ---------- */
   function updateCams(dt) {
     drone.position.copy(st.p); drone.quaternion.copy(st.q);
     const spin = st.armed ? (st.turtle ? 20 : 30 + st.thrust * 60) : 0;
-    props.forEach((p, i) => { p.rotation.z += (i % 3 === 0 ? 1 : -1) * spin * dt; p.material.opacity = st.armed ? .25 : .7; });
+    props.forEach((p, i) => { p.rotation.z += (i % 3 === 0 ? 1 : -1) * spin * dt; p.material.opacity = st.armed ? .22 : .7; });
     canopy.visible = S.view !== 'fpv' || renderer.xr.isPresenting;
     if (S.view === 'los') {
-      extCam.position.set(0, 1.65, ROOM.z - .4); extCam.lookAt(st.p);
-      const d = extCam.position.distanceTo(st.p); extCam.fov = clamp(70 - d * 4, 22, 65); extCam.updateProjectionMatrix();
+      extCam.position.copy(ENV.pilot); extCam.lookAt(st.p);
+      const d = extCam.position.distanceTo(st.p); extCam.fov = clamp(2 * Math.atan(ENV.losSize / Math.max(d, .1)) * 180 / Math.PI, 8, 65); extCam.updateProjectionMatrix();
     } else if (S.view === 'chase') {
       const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(st.q); fwd.y = 0; if (fwd.lengthSq() < .01) fwd.set(0, 0, -1); fwd.normalize();
-      const target = st.p.clone().addScaledVector(fwd, -.6).add(new THREE.Vector3(0, .25, 0));
-      extCam.position.lerp(target, 1 - Math.exp(-dt * 6)); extCam.lookAt(st.p); if (extCam.fov !== 70) { extCam.fov = 70; extCam.updateProjectionMatrix(); }
+      const cd = S.craft.chase, target = st.p.clone().addScaledVector(fwd, -cd).add(new THREE.Vector3(0, cd * .4, 0));
+      extCam.position.lerp(target, 1 - Math.exp(-dt * 6)); if (extCam.position.y < .05) extCam.position.y = .05; extCam.lookAt(st.p); if (extCam.fov !== 70) { extCam.fov = 70; extCam.updateProjectionMatrix(); }
     }
   }
 
-  /* ---------- OSD estilo Betaflight + video analógico ---------- */
+  /* ---------- video analógico y OSD ---------- */
   const noiseFrames = [];
   function makeNoise() {
     for (let f = 0; f < 6; f++) {
@@ -1759,10 +1964,10 @@ const Fly = (() => {
     }
   }
   function signalNoise() {
-    const d = Math.hypot(st.p.x, st.p.z - ROOM.z);
-    let n = S.noise * .35 + Math.max(0, d - 9) * .05 + st.noiseSpike * .5;
-    // obstrucción detrás de columnas
-    if (st.p.z < -1.4 && Math.abs(st.p.x) < .5) n += .2;
+    const d = st.p.distanceTo(ENV.pilot);
+    let n = S.noise * .35 + st.noiseSpike * .5;
+    if (envKey === 'gym') { n += Math.max(0, d - 9) * .05; if (st.p.z < -1.4 && Math.abs(st.p.x) < .5) n += .2; }
+    else { n += Math.max(0, d - 22) * .04; if (st.p.y < .25 && d > 14) n += .12; }
     st.noiseSpike *= .9;
     return clamp(n, 0, .95);
   }
@@ -1780,10 +1985,9 @@ const Fly = (() => {
       const vg = g.createRadialGradient(w / 2, h / 2, h * .35, w / 2, h / 2, h * .85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
     }
     g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textBaseline = 'top'; g.lineJoin = 'round';
-    const T = (s, x, y, al = 'left', col = '#fff') => { g.textAlign = al; g.lineWidth = Math.max(2, fs / 5); g.strokeStyle = '#000'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+    const T = (s, x, y, al = 'left', col = '#fff', size = fs) => { g.font = `700 ${size}px "JetBrains Mono", monospace`; g.textAlign = al; g.lineWidth = Math.max(2, size / 5); g.strokeStyle = '#000'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
     const m = fs * .9, c = S.craft, cellV = st.volt / c.cells;
-    const fmName = st.turtle ? 'TURTLE' : { acro: 'ACRO', angle: 'ANGL', horizon: 'HOR' }[S.fm];
-    T(fmName, m, m);
+    T(st.turtle ? 'TURTLE' : { acro: 'ACRO', angle: 'ANGL', horizon: 'HOR' }[S.fm], m, m);
     T(fmtClock(st.armTime), w - m, m, 'right');
     const blink = (performance.now() / 400 | 0) % 2;
     let center = '';
@@ -1791,16 +1995,24 @@ const Fly = (() => {
     else if (S.sag && cellV < 3.35) center = blink ? 'LAND NOW' : '';
     else if (S.sag && cellV < 3.5) center = blink ? 'LOW BATTERY' : '';
     if (center) T(center, w / 2, h * .28, 'center', center.includes('DISARMED') ? '#fff' : '#ff5252');
-    T(`${st.volt.toFixed(2)}V`, m, h - m - fs, 'left', cellV < 3.5 && S.sag ? '#ff5252' : '#fff');
+    T(`${st.volt.toFixed(2)}V${c.cells > 1 ? ' ' + cellV.toFixed(2) + 'V/C' : ''}`, m, h - m - fs, 'left', cellV < 3.5 && S.sag ? '#ff5252' : '#fff');
     T(`${Math.round(st.used)}mAh ${st.amps.toFixed(1)}A`, m, h - m - fs * 2.2);
-    const spd = st.v.length() * 3.6;
-    T(`${spd.toFixed(0)}KM/H`, w - m, h - m - fs * 2.2, 'right');
+    T(`${(st.v.length() * 3.6).toFixed(0)}KM/H`, w - m, h - m - fs * 2.2, 'right');
     T(`LQ 100 · ${Math.round(inp.thr * 100)}%`, w - m, h - m - fs, 'right');
     T(`${st.p.y.toFixed(1)}M`, w - m, h / 2 - fs / 2, 'right');
-    // retícula
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 - fs, h / 2); g.lineTo(w / 2 - fs * .35, h / 2); g.moveTo(w / 2 + fs * .35, h / 2); g.lineTo(w / 2 + fs, h / 2); g.moveTo(w / 2, h / 2 - fs * .35); g.lineTo(w / 2, h / 2 - fs * .7); g.stroke();
     if (S.practice === 'circuito') { T(`GATE ${lap.next + 1}/${GATES.length}`, w / 2, m, 'center', '#f26111'); if (lap.cur != null) T(fmtTime(lap.cur), w / 2, m + fs * 1.2, 'center'); }
     if (S.practice === 'hover') T(`HOVER ${hoverTime.toFixed(1)}/${HOVER.goal}s`, w / 2, m, 'center', hoverTime >= HOVER.goal ? '#3fd17f' : '#ffffff');
+    if (envKey === 'slw' && S.practice !== 'libre') {
+      const g0 = ENV.gates[lap.next];
+      T(`GATE ${lap.next + 1}/${ENV.gates.length}`, w / 2, m, 'center', '#f26111');
+      if (S.practice === 'carrera') {
+        const now = performance.now() / 1000, lapN = Math.min(race.laps, Math.floor(Math.max(0, race.passes - 1) / ENV.gates.length) + 1);
+        if (race.on) T(`VUELTA ${lapN}/${race.laps} · ${fmtTime(now - race.t0)}`, w / 2, m + fs * 1.2, 'center');
+        else if (race.total !== null) T(`META ${fmtTime(race.total)}`, w / 2, m + fs * 1.2, 'center', '#3fd17f');
+        else T('DESPEGA PARA EMPEZAR', w / 2, m + fs * 1.2, 'center');
+      } else if (lap.cur != null) T(fmtTime(lap.cur), w / 2, m + fs * 1.2, 'center');
+    }
   }
   function fmtClock(s) { const m = Math.floor(s / 60); return `${String(m).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`; }
 
@@ -1812,7 +2024,7 @@ const Fly = (() => {
     acc += dt; const h = 1 / 240; let n = 0;
     while (acc >= h && n < 30) { physics(h); acc -= h; n++; }
     updateCams(dt);
-    if (sound) { const c = S.craft; const rpm = st.armed ? c.kv * (st.volt / c.cells) * (.15 + .85 * Math.sqrt(st.thrust)) * .8 : 0; sound.set(rpm / 7, S.sound && running && st.armed ? .6 + st.thrust : 0, st.thrust * .3); }
+    if (sound) { const c = S.craft; const rpm = st.armed ? c.kv * st.volt * (.15 + .85 * Math.sqrt(st.thrust)) * .8 : 0; sound.set(rpm / 7, S.sound && running && st.armed ? .6 + st.thrust : 0, st.thrust * .3 + st.pw * .6); }
     else if (st.armed && S.sound && Audio.ctx) sound = Audio.motor();
     const W = stage.clientWidth, H = stage.clientHeight;
     if (renderer.xr.isPresenting) {
@@ -1828,17 +2040,18 @@ const Fly = (() => {
         octx.clearRect(0, 0, osd.width, osd.height);
         const half = document.createElement('canvas'); half.width = osd.width / 2; half.height = osd.height; drawOSD(half.getContext('2d'), half.width, half.height, true);
         octx.drawImage(half, 0, 0); octx.drawImage(half, osd.width / 2, 0);
-      } else {
-        renderer.render(scene, cam);
-        drawOSD(octx, osd.width, osd.height, S.view === 'fpv');
-      }
+      } else { renderer.render(scene, cam); drawOSD(octx, osd.width, osd.height, S.view === 'fpv'); }
     }
     updatePanel();
   }
   let panelT = 0;
   function updatePanel() {
     const n = performance.now(); if (n - panelT < 150) return; panelT = n;
-    $('#t-cur').textContent = S.practice === 'hover' ? hoverTime.toFixed(1) + ' s' : fmtTime(lap.cur);
+    const L = (a, b, c2) => { $('#l-cur').textContent = a; $('#l-last').textContent = b; $('#l-best').textContent = c2; };
+    if (S.practice === 'carrera') { L('Carrera', 'Vuelta', 'Récord 3 vueltas'); $('#t-cur').textContent = race.on ? fmtTime(performance.now() / 1000 - race.t0) : race.total !== null ? fmtTime(race.total) : '—'; $('#t-last').textContent = race.on ? `${Math.min(race.laps, Math.floor(Math.max(0, race.passes - 1) / ENV.gates.length) + 1)} de ${race.laps}` : '—'; $('#t-best').textContent = fmtTime(race.best); return; }
+    if (S.practice === 'hover') { L('En la zona', 'Meta', 'Mejor vuelta'); $('#t-cur').textContent = hoverTime.toFixed(1) + ' s'; $('#t-last').textContent = HOVER.goal + ' s'; $('#t-best').textContent = '—'; return; }
+    L('Vuelta actual', 'Última', 'Mejor');
+    $('#t-cur').textContent = fmtTime(lap.cur);
     $('#t-last').textContent = fmtTime(lap.last); $('#t-best').textContent = fmtTime(lap.best);
   }
   function resize() {
@@ -1872,37 +2085,46 @@ const Fly = (() => {
   /* ---------- VR ---------- */
   async function enterVR() {
     const note = $('#vr-note');
-    if (!navigator.xr) { note.textContent = 'Este navegador no expone WebXR aquí. Abre el archivo HTML en el navegador del visor (Quest Browser) o usa Cardboard.'; return; }
+    if (!navigator.xr) { note.textContent = 'Este navegador no expone WebXR aquí. Abre la página en el navegador del visor (Quest Browser) o usa Cardboard.'; return; }
     try {
       const ok = await navigator.xr.isSessionSupported('immersive-vr');
-      if (!ok) { note.textContent = 'No hay visor VR disponible. Prueba Cardboard o abre el HTML desde el visor.'; return; }
+      if (!ok) { note.textContent = 'No hay visor VR disponible. Prueba Cardboard o abre la página desde el visor.'; return; }
       const session = await navigator.xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor'] });
       renderer.xr.setReferenceSpaceType('local');
       await renderer.xr.setSession(session);
       S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv');
       session.addEventListener('end', () => { note.textContent = 'Saliste de VR.'; });
-    } catch (e) { note.textContent = 'No se pudo abrir VR (' + (e.message || e) + '). Dentro de páginas incrustadas el visor suele estar bloqueado: abre el archivo HTML directamente.'; }
+    } catch (e) { note.textContent = 'No se pudo abrir VR (' + (e.message || e) + '). Dentro de páginas incrustadas el visor suele estar bloqueado: abre la página directamente.'; }
   }
 
+  const NOTES = {
+    gym: { libre: 'Vuela sin cronómetro por el gimnasio.', circuito: 'Pasa las 8 compuertas en orden. La que sigue brilla. El cronómetro arranca en la compuerta 1.', hover: `Mantente dentro del cilindro naranja (1 m de altura) durante ${HOVER.goal} s acumulados.` },
+    slw: { libre: 'Recreación del salón y la pista Whoop Class del Tec Drone Championship SLW. Vuela sin cronómetro.', vueltas: 'Pasa las 6 compuertas numeradas en orden: el aro que sigue se marca en naranja. El tiempo de vuelta arranca en la compuerta 1.', carrera: 'Como en la competencia: arma sobre la base de madera, el cronómetro arranca al despegar y termina al cruzar la compuerta 1 después de 3 vueltas.' }
+  };
   function init() {
     stage = $('#fly-stage'); osd = $('#osd'); octx = osd.getContext('2d');
     renderer = new THREE.WebGLRenderer({ canvas: $('#fly-canvas'), antialias: true });
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.xr.enabled = true;
     extCam = new THREE.PerspectiveCamera(60, 1, .01, 80);
-    buildScene(); buildDrone(); makeNoise();
-    reset();
+    setEnv('gym'); buildDrone(); makeNoise(); applyCam(); reset();
     window.addEventListener('resize', resize); new ResizeObserver(resize).observe(stage);
-    // UI
-    const notes = { libre: 'Vuela sin cronómetro por el gimnasio.', circuito: 'Pasa las 8 compuertas en orden. La que sigue brilla. El cronómetro arranca en la compuerta 1.', hover: `Mantente dentro del cilindro azul (1 m de altura) durante ${HOVER.goal} s acumulados.` };
-    bindSeg($('#fly-mode-seg'), v => { S.practice = v; $('#fly-mode-note').textContent = notes[v]; reset(false); });
+    $('#fly-mode-seg').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      $$('#fly-mode-seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      S.practice = b.dataset.v; $('#fly-mode-note').textContent = NOTES[envKey][S.practice]; reset(false);
+    });
+    bindSeg($('#fly-env-seg'), v => { setEnv(v); toast(v === 'slw' ? 'Tec Drone Championship SLW · Whoop Class. Estás sobre la base de madera.' : 'Gimnasio'); });
     bindSeg($('#fly-fm-seg'), v => S.fm = v);
     bindSeg($('#fly-view-seg'), v => S.view = v);
-    $('#fly-craft').addEventListener('change', e => { S.craft = CRAFTS[e.target.value]; scene.remove(drone); buildDrone(); resize(); reset(); });
+    $('#fly-craft').addEventListener('change', e => {
+      S.craft = CRAFTS[e.target.value]; scene.remove(drone); buildDrone(); resize();
+      reset();
+    });
     bindRange('r-center', 'o-rc', v => v, v => S.center = v);
     bindRange('r-max', 'o-rm', v => v, v => S.max = v);
     bindRange('r-expo', 'o-re', v => v.toFixed(2), v => S.expo = v);
-    bindRange('r-tilt', 'o-tilt', v => v + '°', v => { S.tilt = v; if (rig) applyCam(); });
-    bindRange('r-fov', 'o-fov', v => v + '°', v => { S.fov = v; if (rig) applyCam(); });
+    bindRange('r-tilt', 'o-tilt', v => v + '°', v => { S.tilt = v; applyCam(); });
+    bindRange('r-fov', 'o-fov', v => v + '°', v => { S.fov = v; applyCam(); });
     bindRange('r-noise', 'o-noise', v => v + '%', v => S.noise = v / 100);
     bindRange('r-wind', 'o-wind', v => v ? v + ' m/s' : '0', v => S.wind = v);
     ['sag', 'crash', 'sound'].forEach(k => $('#c-' + k).addEventListener('change', e => S[k] = e.target.checked));
@@ -1925,7 +2147,7 @@ const Fly = (() => {
     renderer.setAnimationLoop(frame);
   }
   return {
-    init, st, S,
+    init, st, S, race, setEnv, get env() { return envKey; }, get gates() { return ENV.gates; }, get lap() { return lap; }, setThrottle(v) { kThr = v; },
     show() { running = true; last = 0; resize(); },
     hide() { running = false; if (sound) sound.set(0, 0); }
   };
