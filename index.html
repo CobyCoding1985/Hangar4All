@@ -613,7 +613,8 @@ table.map canvas{width:34px;height:34px;display:block;image-rendering:pixelated;
         <div class="touch-note"><h4>En el celular</h4><ul>
           <li>Pulgar izquierdo: acelerador ↕ (se queda donde lo dejas) · yaw ↔</li>
           <li>Pulgar derecho: pitch ↕ · roll ↔</li>
-          <li>Gira el teléfono en horizontal. <b>Ajustes</b> abre el panel y <b>Salir</b> regresa al menú.</li></ul></div>
+          <li>Gira el teléfono en horizontal. <b>Ajustes</b> abre el panel y <b>Salir</b> regresa al menú.</li>
+          <li>Con mando PS o Xbox conectado desaparecen los controles de la pantalla y se activa Cardboard. <b>Start/Options</b> sale y <b>Select/Share</b> muestra los botones.</li></ul></div>
         <div class="ctl-grid">
           <div class="pad-col"><h4>Mando PS / Xbox (Modo 2)</h4><ul>
             <li>Stick izq.: acelerador ↕ · yaw ↔</li>
@@ -2033,20 +2034,20 @@ const Fly = (() => {
     }
     g.font = `700 ${fs}px "JetBrains Mono", monospace`; g.textBaseline = 'top'; g.lineJoin = 'round';
     const T = (s, x, y, al = 'left', col = '#fff', size = fs) => { g.font = `700 ${size}px "JetBrains Mono", monospace`; g.textAlign = al; g.lineWidth = Math.max(2, size / 5); g.strokeStyle = '#000'; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
-    const m = fs * .9, c = S.craft, cellV = st.volt / c.cells, mt = m + (ins ? ins.t : 0), ib = ins ? ins.b : 0;
-    T(st.turtle ? 'TURTLE' : { acro: 'ACRO', angle: 'ANGL', horizon: 'HOR' }[S.fm], m, mt);
-    T(fmtClock(st.armTime), w - m, mt, 'right');
+    const m = fs * .9, c = S.craft, cellV = st.volt / c.cells, mt = m + (ins ? ins.t : 0), ib = ins ? ins.b : 0, mx = m + (ins && ins.x || 0);
+    T(st.turtle ? 'TURTLE' : { acro: 'ACRO', angle: 'ANGL', horizon: 'HOR' }[S.fm], mx, mt);
+    T(fmtClock(st.armTime), w - mx, mt, 'right');
     const blink = (performance.now() / 400 | 0) % 2;
     let center = '';
     if (!st.armed) center = st.crashed ? 'CRASH · DISARMED' : (st.warn === 'THROTTLE' ? 'THROTTLE · DISARMED' : st.warn === 'ANGLE' ? 'ANGLE · DISARMED' : 'DISARMED');
     else if (S.sag && cellV < 3.35) center = blink ? 'LAND NOW' : '';
     else if (S.sag && cellV < 3.5) center = blink ? 'LOW BATTERY' : '';
     if (center) T(center, w / 2, h * .28, 'center', center.includes('DISARMED') ? '#fff' : '#ff5252');
-    T(`${st.volt.toFixed(2)}V${c.cells > 1 ? ' ' + cellV.toFixed(2) + 'V/C' : ''}`, m, h - ib - m - fs, 'left', cellV < 3.5 && S.sag ? '#ff5252' : '#fff');
-    T(`${Math.round(st.used)}mAh ${st.amps.toFixed(1)}A`, m, h - ib - m - fs * 2.2);
-    T(`${(st.v.length() * 3.6).toFixed(0)}KM/H`, w - m, h - ib - m - fs * 2.2, 'right');
-    T(`LQ 100 · ${Math.round(inp.thr * 100)}%`, w - m, h - ib - m - fs, 'right');
-    T(`${st.p.y.toFixed(1)}M`, w - m, Math.min(h / 2 - fs / 2, h - ib - m - fs * 3.6), 'right');
+    T(`${st.volt.toFixed(2)}V${c.cells > 1 ? ' ' + cellV.toFixed(2) + 'V/C' : ''}`, mx, h - ib - m - fs, 'left', cellV < 3.5 && S.sag ? '#ff5252' : '#fff');
+    T(`${Math.round(st.used)}mAh ${st.amps.toFixed(1)}A`, mx, h - ib - m - fs * 2.2);
+    T(`${(st.v.length() * 3.6).toFixed(0)}KM/H`, w - mx, h - ib - m - fs * 2.2, 'right');
+    T(`LQ 100 · ${Math.round(inp.thr * 100)}%`, w - mx, h - ib - m - fs, 'right');
+    T(`${st.p.y.toFixed(1)}M`, w - mx, Math.min(h / 2 - fs / 2, h - ib - m - fs * 3.6), 'right');
     g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 - fs, h / 2); g.lineTo(w / 2 - fs * .35, h / 2); g.moveTo(w / 2 + fs * .35, h / 2); g.lineTo(w / 2 + fs, h / 2); g.moveTo(w / 2, h / 2 - fs * .35); g.lineTo(w / 2, h / 2 - fs * .7); g.stroke();
     if (S.practice === 'circuito') { T(`GATE ${lap.next + 1}/${GATES.length}`, w / 2, mt, 'center', '#f26111'); if (lap.cur != null) T(fmtTime(lap.cur), w / 2, mt + fs * 1.2, 'center'); }
     if (S.practice === 'hover') T(`HOVER ${hoverTime.toFixed(1)}/${HOVER.goal}s`, w / 2, mt, 'center', hoverTime >= HOVER.goal ? '#3fd17f' : '#ffffff');
@@ -2067,6 +2068,7 @@ const Fly = (() => {
   function frame(t) {
     if (!running && !renderer.xr.isPresenting) return;
     const now = t / 1000; let dt = Math.min(.05, now - (last || now)); last = now;
+    padModeTick();
     readInput(dt);
     acc += dt; const h = 1 / 240; let n = 0;
     while (acc >= h && n < 30) { physics(h); acc -= h; n++; }
@@ -2085,7 +2087,7 @@ const Fly = (() => {
         for (let e = 0; e < 2; e++) { renderer.setViewport(e * W / 2, 0, W / 2, H); renderer.setScissor(e * W / 2, 0, W / 2, H); renderer.render(scene, cam); }
         renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H);
         octx.clearRect(0, 0, osd.width, osd.height);
-        const half = document.createElement('canvas'); half.width = osd.width / 2; half.height = osd.height; drawOSD(half.getContext('2d'), half.width, half.height, true, osdIns);
+        const half = document.createElement('canvas'); half.width = osd.width / 2; half.height = osd.height; drawOSD(half.getContext('2d'), half.width, half.height, true, { t: osdIns.t + half.height * .1, b: osdIns.b + half.height * .1, x: half.width * .12 });
         octx.drawImage(half, 0, 0); octx.drawImage(half, osd.width / 2, 0);
       } else { renderer.render(scene, cam); drawOSD(octx, osd.width, osd.height, S.view === 'fpv', osdIns); }
     }
@@ -2137,12 +2139,37 @@ const Fly = (() => {
     handle($('#tl'), 'l'); handle($('#tr'), 'r');
   }
   let immersive = false, rotateOk = false;
+  /* Celular + mando PS/Xbox: sin controles en pantalla, solo vista Cardboard */
+  let padMode = false, hudPeek = false, stereoBefore = false; const padPrev = {};
+  function padEdge(i) { const p = Input.pad(), v = !!(p && p.buttons[i] && p.buttons[i].pressed), was = padPrev[i]; padPrev[i] = v; return v && !was; }
+  function applyChrome() {
+    $('#fly-hud').hidden = !(immersive && (!padMode || hudPeek));
+    $('#tl').hidden = $('#tr').hidden = !(immersive && isTouch && !padMode);
+    if (padMode && !hudPeek) document.documentElement.classList.remove('drawer');
+    resize();
+  }
+  function setPadMode(on) {
+    padMode = on; hudPeek = false;
+    if (on) { stereoBefore = S.stereo; S.stereo = true; S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); touch.active = false; toast('Mando conectado: modo Cardboard · Start/Options sale · Select/Share muestra botones'); }
+    else { S.stereo = stereoBefore; if (immersive) toast('Mando desconectado: vuelven los controles táctiles'); }
+    $('#btn-cardboard').setAttribute('aria-pressed', S.stereo);
+    applyChrome();
+  }
+  function padModeTick() {
+    if (!immersive || !isTouch) { if (padMode) setPadMode(false); return; }
+    const has = !!Input.pad();
+    if (has !== padMode) setPadMode(has);
+    if (padMode) {
+      if (padEdge(9)) { exitImmersive(); return; }
+      if (padEdge(8)) { hudPeek = !hudPeek; applyChrome(); }
+    }
+  }
   function checkRotate() { const show = immersive && isTouch && !rotateOk && innerHeight > innerWidth; $('#fly-rotate').hidden = !show; }
   function enterImmersive() {
     immersive = true; const root = document.documentElement;
     root.classList.add('immersive'); root.classList.remove('drawer');
-    $('#fly-hud').hidden = false; $('#tl').hidden = $('#tr').hidden = !isTouch;
     if (isTouch) { S.view = 'fpv'; setSeg($('#fly-view-seg'), 'fpv'); }
+    applyChrome(); padModeTick();
     try {
       const req = root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen ? root.webkitRequestFullscreen() : null;
       if (req && req.then) req.then(() => { try { const o = screen.orientation; if (isTouch && o && o.lock) o.lock('landscape').catch(() => {}); } catch (_) {} }).catch(() => {});
@@ -2151,6 +2178,7 @@ const Fly = (() => {
   }
   function exitImmersive() {
     immersive = false; const root = document.documentElement;
+    if (padMode) { padMode = false; S.stereo = stereoBefore; $('#btn-cardboard').setAttribute('aria-pressed', S.stereo); }
     root.classList.remove('immersive', 'drawer');
     $('#fly-hud').hidden = true; $('#tl').hidden = $('#tr').hidden = true; $('#fly-rotate').hidden = true;
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (_) {}
@@ -2238,7 +2266,7 @@ const Fly = (() => {
     renderer.setAnimationLoop(frame);
   }
   return {
-    init, st, S, race, setEnv, get env() { return envKey; }, get gates() { return ENV.gates; }, get lap() { return lap; }, setThrottle(v) { kThr = v; }, enterImmersive, exitImmersive,
+    init, st, S, race, setEnv, get env() { return envKey; }, get gates() { return ENV.gates; }, get lap() { return lap; }, setThrottle(v) { kThr = v; }, enterImmersive, exitImmersive, get padMode() { return padMode; },
     show() { running = true; last = 0; resize(); },
     hide() { running = false; if (sound) sound.set(0, 0); if (immersive) exitImmersive(); }
   };
